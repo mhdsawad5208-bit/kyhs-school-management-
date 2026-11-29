@@ -123,6 +123,7 @@ button.btn{border:0;border-radius:8px;padding:10px 15px;background:var(--blue);c
 button.btn:hover{background:#1d4ed8}
 button.btn.sec{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
 button.btn.teal{background:var(--teal)}
+button.btn.amber{background:var(--amber);color:#fff}
 button.btn.danger{background:var(--red)}
 button.btn:disabled{opacity:.5;cursor:not-allowed}
 .smallbtn{padding:6px 10px;font-size:12px;margin:2px}
@@ -271,7 +272,7 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
           <div class="card">
             <h3>Quick Controls</h3>
             <div class="actions" style="margin-top:0">
-              <button type="button" class="btn" onclick="switchView('books', document.querySelector('[data-view=books]'))">+ Add Book Stock</button>
+              <button type="button" class="btn" onclick="switchView('books', document.querySelector('[data-view=books]'))">+ Add / Purchase Book</button>
               <button type="button" class="btn teal" onclick="switchView('issue', document.querySelector('[data-view=issue]'))">Issue / Return Book</button>
               <button type="button" class="btn sec" onclick="exportBooksCSV()">⬇ Export Books CSV</button>
               <button type="button" class="btn sec" onclick="window.print()">🖨️ Print</button>
@@ -288,7 +289,7 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
         </div>
 
         <div class="card no-print admin-only">
-          <h3 id="bookFormTitle">Add / Update Book Stock</h3>
+          <h3 id="bookFormTitle">Add / Purchase Book Stock</h3>
           <div class="grid-4">
             <div><label>Book Code / ISBN *</label><input id="bookCode" placeholder="e.g. BK-101"></div>
             <div><label>Book Title *</label><input id="bookTitle" placeholder="e.g. Physics Part 1"></div>
@@ -351,11 +352,11 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
       <section id="view-issue" class="view">
         <div class="tab-back-bar no-print">
           <button type="button" class="back-arrow-btn" onclick="backToDash()">← Back</button>
-          <span style="font-size:13px;font-weight:600;color:var(--muted)">Issue & Return Control</span>
+          <span style="font-size:13px;font-weight:600;color:var(--muted)">Issue & Return / Sales Control</span>
         </div>
 
         <div class="card no-print admin-only">
-          <h3>Issue Book to Student / Staff</h3>
+          <h3>Issue / Sale Book to Student</h3>
           <div class="grid-4">
             <div>
               <label>Select Book *</label>
@@ -366,7 +367,7 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
               <select id="issueStudentSelect"></select>
             </div>
             <div>
-              <label>Issue Date *</label>
+              <label>Issue / Sale Date *</label>
               <input id="issueDate" type="date">
             </div>
             <div>
@@ -375,8 +376,8 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
             </div>
           </div>
           <div style="margin-top:10px">
-            <label>Remarks / Notes</label>
-            <input id="issueRemark" placeholder="Optional note (e.g. Textbook set / condition)...">
+            <label>Remarks / Receipt Notes</label>
+            <input id="issueRemark" placeholder="Optional note (e.g. Textbook set / receipt #)...">
           </div>
           <div class="actions">
             <button type="button" class="btn teal" id="issueBookBtn" onclick="issueBookNow()">Confirm Issue</button>
@@ -661,7 +662,7 @@ function populateSelectors(){
   }
 }
 
-/* --- BOOK STOCK CRUD --- */
+/* --- BOOK STOCK CRUD & CLEARANCE --- */
 window.saveBook = async function(){
   const code = $('bookCode').value.trim();
   const title = $('bookTitle').value.trim();
@@ -685,7 +686,7 @@ window.saveBook = async function(){
         updatedAt: new Date().toISOString()
       };
       await updateDoc(doc(db, 'books', editingBookId), payload);
-      await logAudit('Update Book', `Updated ${code} - ${title} (Total: ${totalCopies})`);
+      await logAudit('Update Book', `Updated ${code} - ${title} (Total: ${totalCopies}, Avail: ${availableCopies})`);
       showMsg('bookFormMsg', 'Book updated!', 'success');
     } else {
       const payload = {
@@ -708,6 +709,14 @@ window.saveBook = async function(){
   finally{ btn.disabled = false; }
 };
 
+window.zeroStockBook = async function(id){
+  const b = books.find(x => x.id === id); if(!b) return;
+  if(!confirm(`Set Available Stock of "${b.title}" to 0?`)) return;
+  await updateDoc(doc(db, 'books', id), { availableCopies: 0, updatedAt: new Date().toISOString() });
+  await logAudit('Stock Clearance (Zero)', `Set available stock to 0 for ${b.code} - ${b.title}`);
+  await loadAllData();
+};
+
 window.editBook = function(id){
   const b = books.find(x => x.id === id); if(!b) return;
   editingBookId = id;
@@ -726,7 +735,7 @@ window.editBook = function(id){
 
 window.clearBookForm = function(clearM=true){
   editingBookId = null;
-  $('bookFormTitle').textContent = 'Add / Update Book Stock';
+  $('bookFormTitle').textContent = 'Add / Purchase Book Stock';
   $('saveBookBtn').textContent = 'Save Book';
   ['bookCode','bookTitle','bookSubject','bookRack'].forEach(id => $(id).value = '');
   $('bookType').value = 'Textbook';
@@ -761,8 +770,9 @@ function renderBooksTable(){
     <td><span class="pill ${Number(b.availableCopies||0)>0?'green':'red'}">${esc(b.availableCopies ?? 0)}</span></td>
     <td>${esc(b.rack || '-')}</td>
     <td class="no-print admin-only" style="${canWrite?'':'display:none'}">
-      <button type="button" class="iconbtn" onclick="editBook('${b.id}')">✏️</button>
-      <button type="button" class="iconbtn del" onclick="archiveBook('${b.id}')">🗑️</button>
+      <button type="button" class="iconbtn" title="Edit" onclick="editBook('${b.id}')">✏️</button>
+      <button type="button" class="iconbtn" title="Zero Stock" onclick="zeroStockBook('${b.id}')">0️⃣</button>
+      <button type="button" class="iconbtn del" title="Archive" onclick="archiveBook('${b.id}')">🗑️</button>
     </td>
   </tr>`).join('');
 }
