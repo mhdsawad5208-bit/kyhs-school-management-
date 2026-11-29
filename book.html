@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -553,7 +553,7 @@ window.loginStaff = async function(){
   $('loginMsg').textContent = '';
   const idInput = ($('staffIdInput').value || '').trim();
   const passInput = ($('staffPassInput').value || '').trim();
-  if(!idInput){ $('loginMsg').textContent = 'Office Email അല്ലെങ്കിൽ Mobile Number നൽകുക.'; return; }
+  if(!idInput){ $('loginMsg').textContent = 'Office Email അല്ലെങ്കിൽ Staff Mobile Number നൽകുക.'; return; }
   const btn = $('staffLoginBtn'); btn.disabled = true;
   try{
     if(idInput.includes('@')){
@@ -867,8 +867,7 @@ window.renderStudentLedger = function(){
 
 /* --- BULK CSV --- */
 window.downloadBookTemplate = function(){
-  const csv = ['Code,Title,Type,Class,Subject,TotalCopies,Price,Rack', 'BK-101,Physics Part 1,Textbook,10,Physics,50,120,Rack A1'].join('
-');
+  const csv = ['Code,Title,Type,Class,Subject,TotalCopies,Price,Rack', 'BK-101,Physics Part 1,Textbook,10,Physics,50,120,Rack A1'].join('\n');
   const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'KYHSS_Books_Template.csv'; a.click();
 };
@@ -876,8 +875,7 @@ window.downloadBookTemplate = function(){
 window.uploadBooksCsv = async function(){
   const file = $('bookCsvFile')?.files?.[0];
   if(!file){ showMsg('bookCsvMsg', 'CSV ഫയൽ തിരഞ്ഞെടുക്കുക.', 'error'); return; }
-  const lines = (await file.text()).split(/?
-/).map(l => l.trim()).filter(Boolean);
+  const lines = (await file.text()).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if(lines.length < 2){ showMsg('bookCsvMsg', 'CSV-ൽ ഡാറ്റ ഇല്ല.', 'error'); return; }
   let added = 0;
   for(let i = 1; i < lines.length; i++){
@@ -923,8 +921,7 @@ window.renderBookReports = function(){
 
 window.exportBooksCSV = function(){
   const rows = [['Code','Title','Type','Class','Subject','Total','Available','Price','Rack'], ...books.map(b => [b.code,b.title,b.bookType,b.className,b.subject,b.totalCopies,b.availableCopies,b.price,b.rack])];
-  const csv = rows.map(r => r.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('
-');
+  const csv = rows.map(r => r.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `KYHSS_Books_${todayISO}.csv`; a.click();
 };
