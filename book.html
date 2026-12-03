@@ -96,15 +96,26 @@ main{padding:22px;max-width:1280px;width:100%;margin:0 auto}
 .view{display:none}.view.active{display:block}
 
 /* Grids & Cards */
+.stats-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.grid-5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 2px 10px #0f172a06;margin-bottom:16px}
 .card h3{margin:0 0 14px;font-size:16px;padding:8px 11px;border-left:4px solid #6cab70;border-radius:4px 8px 8px 4px;background:#f0f7ee;color:#294f31;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .card:nth-of-type(3n) h3{border-left-color:#78a9c7;background:#eff6fa;color:#31566d}
 .card:nth-of-type(3n + 1) h3{border-left-color:#d2a45b;background:#fbf6ec;color:#765523}
+
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 10px #0f172a06}
+.kpi-title{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.kpi-val{font-size:26px;font-weight:700;margin-top:6px;color:var(--text)}
+.kpi-sub{font-size:12px;color:var(--teal);font-weight:600;margin-top:4px}
+
+.sec-sub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.sec-box{border:1px solid var(--line);background:#f8fafc;border-radius:10px;padding:12px}
+.sec-box-title{font-weight:700;font-size:14px;color:#1e293b;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.sub-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed #e2e8f0}
+.sub-row:last-child{border-bottom:0}
 
 /* Forms, Buttons, Tables */
 label{display:block;font-size:12px;font-weight:600;margin-bottom:5px;color:#334155}
@@ -119,7 +130,7 @@ button.btn.amber{background:var(--amber);color:#fff}
 button.btn.danger{background:var(--red)}
 button.btn:disabled{opacity:.5;cursor:not-allowed}
 .smallbtn{padding:6px 10px;font-size:12px;margin:2px}
-.iconbtn{border:1px solid #cbd5e1;background:#fff;color:var(--text);border-radius:7px;padding:5px 8px;font-size:13px;cursor:pointer;line-height:1;margin:0 2px}
+.iconbtn{border:1px solid #cbd5e1;background:#fff;color:var(--text);border-radius:7px;padding:5px 8px;font-size:12px;font-weight:600;cursor:pointer;line-height:1.2;margin:0 2px}
 .iconbtn:hover{background:#f1f5f9}
 .iconbtn.del{border-color:#fecaca;background:#fff5f5;color:var(--red)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -151,12 +162,12 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
 .receipt-head p{margin:3px 0 0;font-size:12px;color:#475569}
 .receipt-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;margin-bottom:12px}
 
-@media(max-width:980px){.grid-5,.grid-4{grid-template-columns:1fr 1fr}}
+@media(max-width:980px){.stats-4,.grid-4{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
   aside{position:fixed;top:0;bottom:0;left:0;transform:translateX(-100%)}
   aside.open{transform:translateX(0)}
   .menu-toggle{display:inline-block}
-  .grid-2,.grid-3,.grid-4,.grid-5{grid-template-columns:1fr}
+  .grid-2,.grid-3,.grid-4,.stats-4{grid-template-columns:1fr}
   main{padding:14px}
 }
 @media(max-width:700px){
@@ -245,6 +256,7 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
       <button type="button" class="nav-btn active" data-view="stock" onclick="switchView('stock',this)"><span class="nav-icon">📦</span><span class="nav-label">Stock</span></button>
       <button type="button" class="nav-btn" data-view="receipt" onclick="switchView('receipt',this)"><span class="nav-icon">🧾</span><span class="nav-label">Receipt</span></button>
       <button type="button" class="nav-btn" data-view="settings" onclick="switchView('settings',this)"><span class="nav-icon">⚙️</span><span class="nav-label">Settings</span></button>
+      <button type="button" class="nav-btn" data-view="features" onclick="switchView('features',this)"><span class="nav-icon">✨</span><span class="nav-label">Features</span></button>
     </nav>
     <div class="sidebar-foot">KYHSS ATHAVANAD<br>🔒 Secured with Firebase Auth</div>
   </aside>
@@ -263,23 +275,37 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
     </header>
 
     <main>
-      <!-- 1. STOCK TAB (MAIN TAB) -->
+      <!-- 1. STOCK TAB (MAIN TAB + DASHBOARD STOCK SUMMARY) -->
       <section id="view-stock" class="view active">
+        <!-- Dashboard Stock Summary -->
+        <div class="stats-4">
+          <div class="kpi"><div class="kpi-title">Total Available Stock</div><div class="kpi-val" style="color:var(--teal)" id="dashAvailStock">0</div><div class="kpi-sub">All sections combined</div></div>
+          <div class="kpi"><div class="kpi-title">Total Book Entries</div><div class="kpi-val" id="dashBookCount">0</div><div class="kpi-sub">Active stock rows</div></div>
+          <div class="kpi"><div class="kpi-title">Total Receipts</div><div class="kpi-val" style="color:var(--blue)" id="dashReceiptCount">0</div><div class="kpi-sub" id="dashSaleAmount">₹ 0.00 Sales</div></div>
+          <div class="kpi"><div class="kpi-title">Zero Stock Items</div><div class="kpi-val" style="color:var(--red)" id="dashZeroCount">0</div><div class="kpi-sub">Needs purchase</div></div>
+        </div>
+
+        <!-- Available Stock Section & Subject Wise -->
+        <div class="card">
+          <h3>Available Stock — Section & Subject Wise</h3>
+          <div id="sectionSubjectStockGrid" class="sec-sub-grid">Loading stock summary...</div>
+        </div>
+
         <!-- Quick Add Section & Subject -->
         <div class="card no-print admin-only">
-          <h3>Quick Add: Section & Subject</h3>
+          <h3>Add Section & Subject</h3>
           <div class="grid-2">
             <div style="display:flex;gap:8px;align-items:flex-end">
               <div style="flex:1">
-                <label>Add New Section (e.g. LP, UP, HS, HSS)</label>
-                <input id="newSectionInput" placeholder="Enter Section name...">
+                <label>New Section (e.g. LP, UP, HS, HSS)</label>
+                <input id="newSectionInput" placeholder="Enter section name...">
               </div>
               <button type="button" class="btn sec" onclick="addMasterOption('sections', 'newSectionInput', 'secMsg')">+ Add Section</button>
             </div>
             <div style="display:flex;gap:8px;align-items:flex-end">
               <div style="flex:1">
-                <label>Add New Subject (e.g. Malayalam, English, Maths)</label>
-                <input id="newSubjectInput" placeholder="Enter Subject name...">
+                <label>New Subject (e.g. Malayalam, English, Maths)</label>
+                <input id="newSubjectInput" placeholder="Enter subject name...">
               </div>
               <button type="button" class="btn sec" onclick="addMasterOption('subjects', 'newSubjectInput', 'secMsg')">+ Add Subject</button>
             </div>
@@ -287,77 +313,72 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
           <div id="secMsg" class="msg"></div>
         </div>
 
-        <!-- Add / Purchase Book Stock -->
+        <!-- Add / Purchase Book Stock (No Book Name, Subject with 2 subjects support) -->
         <div class="card no-print admin-only">
-          <h3 id="bookFormTitle">Purchase / Add Book to Stock</h3>
-          <div class="grid-3">
+          <h3 id="bookFormTitle">Purchase / Add Book Stock</h3>
+          <div class="grid-4">
             <div>
               <label>Section *</label>
-              <select id="bookSection"></select>
+              <select id="bookSection" onchange="updateBookFormClasses()"></select>
             </div>
             <div>
               <label>Class *</label>
-              <select id="bookClass">
-                <option value="LKG">LKG</option><option value="UKG">UKG</option>
-                <option value="1">Class 1</option><option value="2">Class 2</option><option value="3">Class 3</option>
-                <option value="4">Class 4</option><option value="5">Class 5</option><option value="6">Class 6</option>
-                <option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option>
-                <option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option>
-              </select>
+              <select id="bookClass"></select>
             </div>
             <div>
-              <label>Subject</label>
+              <label>Primary Subject *</label>
               <select id="bookSubject"></select>
             </div>
-          </div>
-          <div class="grid-4" style="margin-top:12px">
             <div>
-              <label>Book Name *</label>
-              <input id="bookName" placeholder="e.g. Kerala Padavali">
+              <label>Second Subject (Optional — 2 subjects)</label>
+              <select id="bookSubject2"></select>
             </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:12px">
             <div>
               <label>Purchase Rate (₹) *</label>
-              <input id="bookPurchaseRate" type="number" min="0" step="0.01" placeholder="0">
+              <input id="bookPurchaseRate" type="number" min="0" step="0.01" placeholder="0.00">
             </div>
             <div>
-              <label>Receipt Rate / Sale Price (₹) *</label>
-              <input id="bookReceiptRate" type="number" min="0" step="0.01" placeholder="0">
+              <label>Receipt Rate (₹) *</label>
+              <input id="bookReceiptRate" type="number" min="0" step="0.01" placeholder="0.00">
             </div>
             <div>
-              <label>Purchase Stock Qty *</label>
+              <label>Stock Qty *</label>
               <input id="bookQty" type="number" min="0" value="1">
             </div>
           </div>
+
           <div class="actions">
-            <button type="button" class="btn" id="saveBookBtn" onclick="saveBook()">Save Book Stock</button>
+            <button type="button" class="btn" id="saveBookBtn" onclick="saveBook()">Save Stock</button>
             <button type="button" class="btn sec" onclick="clearBookForm()">Clear</button>
           </div>
           <div id="bookFormMsg" class="msg"></div>
         </div>
 
-        <!-- Stock List -->
+        <!-- Stock Table -->
         <div class="card">
-          <h3>Current Book Stock</h3>
+          <h3>Stock List</h3>
           <div class="toolbar no-print">
-            <input id="stockSearch" placeholder="Search by book name, subject, section or class..." oninput="renderStockTable()">
-            <select id="stockSectionFilter" onchange="renderStockTable()" style="max-width:160px"><option value="">All Sections</option></select>
-            <select id="stockClassFilter" onchange="renderStockTable()" style="max-width:150px"><option value="">All Classes</option></select>
+            <input id="stockSearch" placeholder="Search by subject, section or class..." oninput="renderStockTable()">
+            <select id="stockSectionFilter" onchange="onStockFilterSectionChange()" style="max-width:160px"></select>
+            <select id="stockClassFilter" onchange="renderStockTable()" style="max-width:160px"></select>
           </div>
           <div class="tablewrap">
             <table>
               <thead>
                 <tr>
-                  <th>Book Name</th>
                   <th>Section</th>
                   <th>Class</th>
-                  <th>Subject</th>
+                  <th>Subject(s)</th>
                   <th>Purchase Rate</th>
                   <th>Receipt Rate</th>
                   <th>Available Stock</th>
                   <th class="no-print admin-only">Actions</th>
                 </tr>
               </thead>
-              <tbody id="stockRows"><tr><td colspan="8">Loading stock...</td></tr></tbody>
+              <tbody id="stockRows"><tr><td colspan="7">Loading stock...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -366,57 +387,56 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
       <!-- 2. RECEIPT TAB -->
       <section id="view-receipt" class="view">
         <div class="card no-print">
-          <h3>New Book Receipt (Sale)</h3>
+          <h3>Create Book Receipt</h3>
           <div class="grid-4">
             <div>
               <label>Receipt No.</label>
               <input id="recNoDisplay" readonly style="background:#f8fafc;font-weight:700;color:var(--blue)">
             </div>
             <div>
-              <label>Admission No. *</label>
-              <input id="recAdmNo" placeholder="Enter Adm No." oninput="autoFillStudentByAdm()">
-            </div>
-            <div>
-              <label>Student Name *</label>
-              <input id="recStudentName" placeholder="Enter Student Name">
-            </div>
-            <div>
               <label>Class *</label>
-              <select id="recClass" onchange="populateReceiptBookDropdown()">
+              <select id="recClass" onchange="onReceiptClassChange()">
                 <option value="">Select Class...</option>
-                <option value="LKG">LKG</option><option value="UKG">UKG</option>
-                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-                <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-                <option value="7">7</option><option value="8">8</option><option value="9">9</option>
-                <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+                <option value="1">Class 1</option><option value="2">Class 2</option><option value="3">Class 3</option><option value="4">Class 4</option>
+                <option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option>
+                <option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option>
+                <option value="11">Class 11</option><option value="12">Class 12</option>
               </select>
+            </div>
+            <div>
+              <label>Select Student (From Selected Class)</label>
+              <select id="recStudentSelect" onchange="onSelectStudentFromClass()">
+                <option value="">Select class first...</option>
+              </select>
+            </div>
+            <div>
+              <label>Admission No. *</label>
+              <input id="recAdmNo" placeholder="Admission No.">
             </div>
           </div>
 
-          <!-- Select Books for Receipt -->
-          <div class="cart-box">
-            <label style="font-size:13px;color:#1e293b;margin-bottom:8px">Select Books Needed</label>
-            <div class="grid-3" style="align-items:end">
-              <div style="grid-column:span 2">
-                <label>Choose Book (Shows Available Stock & Receipt Rate)</label>
-                <select id="recBookSelect"></select>
-              </div>
-              <div style="display:flex;gap:8px;align-items:flex-end">
-                <div style="width:90px">
-                  <label>Qty</label>
-                  <input id="recBookQty" type="number" min="1" value="1">
-                </div>
-                <button type="button" class="btn teal" onclick="addBookToReceipt()" style="flex:1;justify-content:center">+ Add Book</button>
+          <div class="grid-2" style="margin-top:12px">
+            <div>
+              <label>Student Name *</label>
+              <input id="recStudentName" placeholder="Student Name">
+            </div>
+            <div>
+              <label>Select Book / Subject *</label>
+              <div style="display:flex;gap:8px">
+                <select id="recBookSelect" style="flex:1"></select>
+                <input id="recBookQty" type="number" min="1" value="1" style="width:85px" title="Quantity">
+                <button type="button" class="btn teal" onclick="addBookToReceipt()">+ Add</button>
               </div>
             </div>
+          </div>
 
-            <div class="tablewrap" style="margin-top:12px">
+          <div class="cart-box">
+            <div class="tablewrap">
               <table>
-                <thead><tr><th>Book Name</th><th>Class / Sec</th><th>Rate (₹)</th><th>Qty</th><th>Amount (₹)</th><th>Remove</th></tr></thead>
-                <tbody id="recCartRows"><tr><td colspan="6" style="color:var(--muted)">No books selected yet.</td></tr></tbody>
+                <thead><tr><th>Section</th><th>Class</th><th>Subject(s)</th><th>Rate (₹)</th><th>Qty</th><th>Amount (₹)</th><th>Remove</th></tr></thead>
+                <tbody id="recCartRows"><tr><td colspan="7" style="color:var(--muted)">No items added to receipt.</td></tr></tbody>
               </table>
             </div>
-
             <div class="total-bar">
               <span>Total Receipt Amount:</span>
               <span id="recGrandTotal">₹ 0.00</span>
@@ -424,33 +444,32 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
           </div>
 
           <div class="actions">
-            <button type="button" class="btn" id="saveReceiptBtn" onclick="saveAndPrintReceipt()">💾 Save Receipt & Print</button>
+            <button type="button" class="btn" id="saveReceiptBtn" onclick="saveAndPrintReceipt()">Save Receipt & Print</button>
             <button type="button" class="btn sec" onclick="resetReceiptForm()">Clear</button>
           </div>
           <div id="receiptMsg" class="msg"></div>
         </div>
 
-        <!-- Recent Receipts -->
         <div class="card">
           <h3>Recent Receipts</h3>
           <div class="tablewrap">
             <table>
-              <thead><tr><th>Receipt No.</th><th>Date</th><th>Adm No.</th><th>Student Name</th><th>Class</th><th>Books</th><th>Total (₹)</th><th class="no-print">Print</th></tr></thead>
+              <thead><tr><th>Receipt No.</th><th>Date</th><th>Adm No.</th><th>Student Name</th><th>Class</th><th>Items</th><th>Total (₹)</th><th class="no-print">Print</th></tr></thead>
               <tbody id="recentReceiptRows"><tr><td colspan="8">Loading receipts...</td></tr></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- 3. SETTINGS & REPORTS TAB -->
+      <!-- 3. SETTINGS TAB (REPORTS) -->
       <section id="view-settings" class="view">
         <div class="card no-print">
-          <h3>Reports & Settings</h3>
+          <h3>Reports</h3>
           <div class="grid-3" style="align-items:end">
             <div>
-              <label>Select Report Type</label>
+              <label>Report Type</label>
               <select id="reportTypeSelect" onchange="renderSettingsReport()">
-                <option value="class_wise">Class-Wise Report (Stock & Sales)</option>
+                <option value="class_wise">Class-Wise Report</option>
                 <option value="receipt_order">Receipt No. Order Report</option>
               </select>
             </div>
@@ -458,16 +477,15 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
               <label>Filter by Class</label>
               <select id="repClassFilter" onchange="renderSettingsReport()">
                 <option value="">All Classes</option>
-                <option value="LKG">LKG</option><option value="UKG">UKG</option>
-                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-                <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-                <option value="7">7</option><option value="8">8</option><option value="9">9</option>
-                <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+                <option value="1">Class 1</option><option value="2">Class 2</option><option value="3">Class 3</option><option value="4">Class 4</option>
+                <option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option>
+                <option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option>
+                <option value="11">Class 11</option><option value="12">Class 12</option>
               </select>
             </div>
             <div style="display:flex;gap:8px">
-              <button type="button" class="btn teal" onclick="exportCurrentReportCSV()">⬇ Export CSV</button>
-              <button type="button" class="btn sec" onclick="window.print()">🖨️ Print Report</button>
+              <button type="button" class="btn teal" onclick="exportCurrentReportCSV()">Export CSV</button>
+              <button type="button" class="btn sec" onclick="window.print()">Print Report</button>
             </div>
           </div>
         </div>
@@ -482,6 +500,43 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
           </div>
         </div>
       </section>
+
+      <!-- 4. FEATURES TAB (EXTRA FEATURES) -->
+      <section id="view-features" class="view">
+        <div class="grid-2">
+          <div class="card admin-only">
+            <h3>Section Stock Clearance (Zero Stock)</h3>
+            <p style="font-size:13px;color:var(--muted);margin-top:0">Set available stock to 0 for all items in a selected section.</p>
+            <div style="display:flex;gap:8px;align-items:flex-end">
+              <div style="flex:1">
+                <label>Select Section</label>
+                <select id="clearSectionSelect"></select>
+              </div>
+              <button type="button" class="btn danger" onclick="clearSectionStockZero()">Zero Section Stock</button>
+            </div>
+            <div id="featClearMsg" class="msg"></div>
+          </div>
+
+          <div class="card">
+            <h3>Export Data (CSV)</h3>
+            <p style="font-size:13px;color:var(--muted);margin-top:0">Download complete stock or receipt records as CSV files.</p>
+            <div class="actions" style="margin-top:0">
+              <button type="button" class="btn teal" onclick="exportStockCSV()">Download Stock CSV</button>
+              <button type="button" class="btn sec" onclick="exportReceiptsCSV()">Download Receipts CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Low Stock Alert (Available ≤ 5)</h3>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Section</th><th>Class</th><th>Subject(s)</th><th>Receipt Rate</th><th>Available Stock</th></tr></thead>
+              <tbody id="lowStockRows"><tr><td colspan="5">Checking stock levels...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 </div>
@@ -491,7 +546,7 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
   <div class="modal-card">
     <div id="printableReceiptArea" class="receipt-sheet"></div>
     <div class="actions no-print" style="justify-content:flex-end;margin-top:14px">
-      <button type="button" class="btn teal" onclick="triggerReceiptPrint()">🖨️ Print Receipt</button>
+      <button type="button" class="btn teal" onclick="triggerReceiptPrint()">Print Receipt</button>
       <button type="button" class="btn sec" onclick="closeReceiptModal()">Close</button>
     </div>
   </div>
@@ -501,7 +556,7 @@ th{color:#475569;font-size:12px;background:#f8fafc;font-weight:600}
 <div id="logoutModal" class="modal-backdrop" onclick="if(event.target===this)closeLogoutConfirm()">
   <div class="modal-card" style="max-width:400px">
     <h3 style="margin:0 0 8px">Logout Confirmation</h3>
-    <p style="margin:0 0 18px;font-size:14px;color:#334155">ലോഗ്ഔട്ട് ആവുകയാണ്. തുടരണോ?</p>
+    <p style="margin:0 0 18px;font-size:14px;color:#334155">Continue to logout?</p>
     <div style="display:flex;justify-content:flex-end;gap:10px">
       <button type="button" class="btn sec" onclick="closeLogoutConfirm()">No</button>
       <button type="button" class="btn danger" onclick="confirmLogoutNow()">Yes</button>
@@ -527,6 +582,14 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 
+const SECTION_CLASS_MAP = {
+  LP: ['1', '2', '3', '4'],
+  UP: ['5', '6', '7'],
+  HS: ['8', '9', '10'],
+  HSS: ['11', '12']
+};
+const ALL_CLASSES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+
 let books = [], receipts = [], students = [];
 let sectionsList = ['LP', 'UP', 'HS', 'HSS'];
 let subjectsList = ['Malayalam', 'English', 'Hindi', 'Arabic', 'Mathematics', 'Science', 'Social Science', 'IT'];
@@ -547,6 +610,18 @@ function showMsg(id, msg, type){
   setTimeout(()=>{ if(el.textContent === msg) el.textContent = ''; }, 5000);
 }
 
+function getClassesForSection(sec){
+  const key = String(sec || '').toUpperCase().trim();
+  return SECTION_CLASS_MAP[key] || ALL_CLASSES;
+}
+
+function formatSubjects(b){
+  const s1 = (b.subject || '').trim();
+  const s2 = (b.subject2 || '').trim();
+  if(s1 && s2 && s1.toLowerCase() !== s2.toLowerCase()) return `${s1} & ${s2}`;
+  return s1 || s2 || '-';
+}
+
 /* --- AUTH & LOGIN --- */
 window.switchRoleTab = function(role, btn){
   document.querySelectorAll('.role-tab').forEach(b => b.classList.remove('active'));
@@ -560,13 +635,13 @@ window.loginAdmin = async function(){
   $('loginMsg').textContent = '';
   const email = ($('adminEmail').value || '').trim();
   const pass = ($('adminPass').value || '').trim();
-  if(!email || !pass){ $('loginMsg').textContent = 'Email-ഉം Password-ഉം നൽകുക.'; return; }
+  if(!email || !pass){ $('loginMsg').textContent = 'Please enter Email and Password.'; return; }
   const btn = $('adminLoginBtn'); btn.disabled = true;
   try{
     const cred = await signInWithEmailAndPassword(auth, email, pass);
     activeSession = { role: 'admin', label: 'KYHSS Admin', userName: cred.user.email || email };
     await enterPortal();
-  }catch(e){ $('loginMsg').textContent = 'ലോഗിൻ പരാജയപ്പെട്ടു: Email അല്ലെങ്കിൽ Password ശരിയല്ല.'; }
+  }catch(e){ $('loginMsg').textContent = 'Login failed: Invalid Email or Password.'; }
   finally{ btn.disabled = false; }
 };
 
@@ -574,11 +649,11 @@ window.loginStaff = async function(){
   $('loginMsg').textContent = '';
   const idInput = ($('staffIdInput').value || '').trim();
   const passInput = ($('staffPassInput').value || '').trim();
-  if(!idInput){ $('loginMsg').textContent = 'Office Email അല്ലെങ്കിൽ Staff Mobile Number നൽകുക.'; return; }
+  if(!idInput){ $('loginMsg').textContent = 'Please enter Office Email or Staff Mobile Number.'; return; }
   const btn = $('staffLoginBtn'); btn.disabled = true;
   try{
     if(idInput.includes('@')){
-      if(!passInput){ $('loginMsg').textContent = 'Password നൽകുക.'; return; }
+      if(!passInput){ $('loginMsg').textContent = 'Please enter Password.'; return; }
       const cred = await signInWithEmailAndPassword(auth, idInput, passInput);
       activeSession = { role: 'office', label: `Office: ${cred.user.email}`, userName: cred.user.email };
       await enterPortal();
@@ -586,7 +661,7 @@ window.loginStaff = async function(){
     }
     const snap = await getDocs(collection(db, 'staff'));
     const found = snap.docs.map(d => ({id:d.id, ...d.data()})).filter(x => x.isArchived !== true).find(s => String(s.phone||'').trim() === idInput);
-    if(!found){ $('loginMsg').textContent = 'Staff Mobile Number കണ്ടെത്തിയില്ല.'; return; }
+    if(!found){ $('loginMsg').textContent = 'Staff Mobile Number not found.'; return; }
     activeSession = { role: 'staff', label: `Staff: ${found.name}`, userName: found.name };
     await enterPortal();
   }catch(e){ $('loginMsg').textContent = 'Staff login error.'; }
@@ -598,15 +673,15 @@ window.loginParent = async function(){
   const adm = ($('parentAdm').value || '').trim().toLowerCase();
   const phone = ($('parentPhone').value || '').trim();
   const pin = ($('parentPin').value || '').trim();
-  if(!adm || !phone || !pin){ $('loginMsg').textContent = 'Admission No, Mobile No, PIN എന്നിവ നൽകുക.'; return; }
+  if(!adm || !phone || !pin){ $('loginMsg').textContent = 'Please enter Admission No, Mobile No, and PIN.'; return; }
   const btn = $('parentLoginBtn'); btn.disabled = true;
   try{
     const snap = await getDocs(collection(db, 'students'));
     const found = snap.docs.map(d => ({id:d.id, ...d.data()})).filter(x => x.isArchived !== true)
       .find(s => String(s.admissionNo||'').trim().toLowerCase() === adm && String(s.phone||'').trim() === phone);
-    if(!found){ $('loginMsg').textContent = 'Admission No അല്ലെങ്കിൽ Mobile No ശരിയല്ല.'; return; }
+    if(!found){ $('loginMsg').textContent = 'Invalid Admission No or Mobile No.'; return; }
     const expectedPin = String(found.parentPin || phone.replace(/\D/g,'').slice(-4) || '').trim();
-    if(pin !== expectedPin){ $('loginMsg').textContent = 'PIN ശരിയല്ല.'; return; }
+    if(pin !== expectedPin){ $('loginMsg').textContent = 'Invalid PIN.'; return; }
     activeSession = { role: 'parent', label: `Parent (${found.name})`, userName: `Parent of ${found.name}`, student: found };
     await enterPortal();
   }catch(e){ $('loginMsg').textContent = 'Parent login error.'; }
@@ -639,8 +714,10 @@ window.switchView = function(viewName, btn){
   if(btn) btn.classList.add('active');
   $('pageTitle').textContent = btn ? (btn.querySelector('.nav-label')?.textContent || viewName) : viewName;
   $('sidebar')?.classList.remove('open');
+  if(viewName === 'stock'){ renderDashboardStock(); renderStockTable(); }
   if(viewName === 'receipt'){ updateNextReceiptNo(); populateReceiptBookDropdown(); }
   if(viewName === 'settings'){ renderSettingsReport(); }
+  if(viewName === 'features'){ renderLowStock(); }
 };
 
 /* --- LOAD DATA --- */
@@ -663,24 +740,29 @@ async function loadAllData(){
   }
 
   populateMasterDropdowns();
+  updateBookFormClasses();
+  renderStockFilterClasses();
+  renderDashboardStock();
   renderStockTable();
   updateNextReceiptNo();
   populateReceiptBookDropdown();
   renderRecentReceipts();
   renderSettingsReport();
+  renderLowStock();
 }
 
 /* --- MASTER OPTIONS (SECTION & SUBJECT) --- */
 window.addMasterOption = async function(field, inputId, msgId){
   const val = ($(inputId).value || '').trim();
-  if(!val){ showMsg(msgId, 'പേര് നൽകുക.', 'error'); return; }
+  if(!val){ showMsg(msgId, 'Please enter a name.', 'error'); return; }
   if(field === 'sections' && !sectionsList.includes(val)) sectionsList.push(val);
   if(field === 'subjects' && !subjectsList.includes(val)) subjectsList.push(val);
 
   await setDoc(doc(db, 'book_settings', 'masters'), { sections: sectionsList, subjects: subjectsList }, { merge: true });
   $(inputId).value = '';
   populateMasterDropdowns();
-  showMsg(msgId, `"${val}" ചേർത്തു!`, 'success');
+  updateBookFormClasses();
+  showMsg(msgId, `"${val}" added successfully.`, 'success');
 };
 
 function populateMasterDropdowns(){
@@ -690,65 +772,136 @@ function populateMasterDropdowns(){
   if($('bookSubject')){
     $('bookSubject').innerHTML = '<option value="">-- Select Subject --</option>' + subjectsList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
   }
+  if($('bookSubject2')){
+    $('bookSubject2').innerHTML = '<option value="">-- None (Single Subject) --</option>' + subjectsList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  }
   if($('stockSectionFilter')){
     $('stockSectionFilter').innerHTML = '<option value="">All Sections</option>' + sectionsList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
   }
-  const classes = [...new Set(books.map(b => b.className).filter(Boolean))];
-  if($('stockClassFilter')){
-    $('stockClassFilter').innerHTML = '<option value="">All Classes</option>' + classes.map(c => `<option value="${esc(c)}">Class ${esc(c)}</option>`).join('');
+  if($('clearSectionSelect')){
+    $('clearSectionSelect').innerHTML = sectionsList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
   }
 }
 
-/* --- 1. STOCK MANAGEMENT --- */
+window.updateBookFormClasses = function(){
+  const sec = $('bookSection')?.value || '';
+  const clsList = getClassesForSection(sec);
+  if($('bookClass')){
+    $('bookClass').innerHTML = clsList.map(c => `<option value="${esc(c)}">Class ${esc(c)}</option>`).join('');
+  }
+};
+
+window.onStockFilterSectionChange = function(){
+  renderStockFilterClasses();
+  renderStockTable();
+};
+
+function renderStockFilterClasses(){
+  const sec = $('stockSectionFilter')?.value || '';
+  const clsList = sec ? getClassesForSection(sec) : ALL_CLASSES;
+  if($('stockClassFilter')){
+    $('stockClassFilter').innerHTML = '<option value="">All Classes</option>' + clsList.map(c => `<option value="${esc(c)}">Class ${esc(c)}</option>`).join('');
+  }
+}
+
+/* --- DASHBOARD STOCK SUMMARY --- */
+function renderDashboardStock(){
+  const totalAvail = books.reduce((s, b) => s + Number(b.availableCopies || 0), 0);
+  const zeroItems = books.filter(b => Number(b.availableCopies || 0) <= 0).length;
+  const totalSales = receipts.reduce((s, r) => s + Number(r.totalAmount || 0), 0);
+
+  if($('dashAvailStock')) $('dashAvailStock').textContent = totalAvail;
+  if($('dashBookCount')) $('dashBookCount').textContent = books.length;
+  if($('dashReceiptCount')) $('dashReceiptCount').textContent = receipts.length;
+  if($('dashSaleAmount')) $('dashSaleAmount').textContent = `₹ ${totalSales.toFixed(2)} Sales`;
+  if($('dashZeroCount')) $('dashZeroCount').textContent = zeroItems;
+
+  if(!$('sectionSubjectStockGrid')) return;
+  if(!books.length){
+    $('sectionSubjectStockGrid').innerHTML = '<div style="color:var(--muted);font-size:13px">No stock available yet.</div>';
+    return;
+  }
+
+  const grouped = {};
+  books.forEach(b => {
+    const sec = b.section || 'General';
+    const subLabel = formatSubjects(b);
+    if(!grouped[sec]) grouped[sec] = {};
+    grouped[sec][subLabel] = (grouped[sec][subLabel] || 0) + Number(b.availableCopies || 0);
+  });
+
+  $('sectionSubjectStockGrid').innerHTML = Object.keys(grouped).map(sec => {
+    const subEntries = Object.entries(grouped[sec]);
+    const rowsHtml = subEntries.map(([sub, qty]) => `
+      <div class="sub-row">
+        <span>${esc(sub)}</span>
+        <strong>${qty}</strong>
+      </div>
+    `).join('');
+    return `<div class="sec-box">
+      <div class="sec-box-title">${esc(sec)} Section</div>
+      ${rowsHtml}
+    </div>`;
+  }).join('');
+}
+
+/* --- 1. STOCK CRUD --- */
 window.saveBook = async function(){
-  const name = $('bookName').value.trim();
   const section = $('bookSection').value;
   const className = $('bookClass').value;
-  const subject = $('bookSubject').value;
+  const subject = $('bookSubject').value.trim();
+  const subject2 = $('bookSubject2').value.trim();
   const purchaseRate = Number($('bookPurchaseRate').value) || 0;
   const receiptRate = Number($('bookReceiptRate').value) || 0;
   const qty = Math.max(0, Number($('bookQty').value) || 0);
 
-  if(!name || !section || !className){
-    showMsg('bookFormMsg', 'Book Name, Section, Class എന്നിവ നിർബന്ധമാണ്.', 'error');
+  if(!section || !className || !subject){
+    showMsg('bookFormMsg', 'Please select Section, Class, and Primary Subject.', 'error');
     return;
   }
 
   const btn = $('saveBookBtn'); btn.disabled = true;
   try{
+    const labelTitle = subject2 && subject2 !== subject ? `${subject} & ${subject2}` : subject;
     if(editingBookId){
       await updateDoc(doc(db, 'books', editingBookId), {
-        title: name, section, className, subject,
+        title: labelTitle, section, className, subject, subject2,
         purchaseRate, receiptRate, availableCopies: qty,
         updatedAt: new Date().toISOString()
       });
-      showMsg('bookFormMsg', 'Book stock updated!', 'success');
+      showMsg('bookFormMsg', 'Stock updated successfully.', 'success');
     } else {
-      // Check if same book exists in same class & section to add purchase stock directly
-      const existing = books.find(b => b.title.toLowerCase() === name.toLowerCase() && b.className === className && b.section === section);
+      const existing = books.find(b =>
+        String(b.section) === String(section) &&
+        String(b.className) === String(className) &&
+        String(b.subject || '').toLowerCase() === subject.toLowerCase() &&
+        String(b.subject2 || '').toLowerCase() === subject2.toLowerCase()
+      );
       if(existing){
         const newAvail = Number(existing.availableCopies || 0) + qty;
         const newTotal = Number(existing.totalCopies || 0) + qty;
         await updateDoc(doc(db, 'books', existing.id), {
-          purchaseRate, receiptRate, subject: subject || existing.subject || '',
-          availableCopies: newAvail, totalCopies: newTotal,
+          purchaseRate, receiptRate, availableCopies: newAvail, totalCopies: newTotal,
           updatedAt: new Date().toISOString()
         });
-        showMsg('bookFormMsg', `നിലവിലുള്ള സ്റ്റോക്കിലേക്ക് ${qty} എണ്ണം കൂടി ചേർത്തു!`, 'success');
+        showMsg('bookFormMsg', `Added ${qty} copies to existing stock.`, 'success');
       } else {
         await addDoc(collection(db, 'books'), {
-          title: name, section, className, subject,
+          title: labelTitle, section, className, subject, subject2,
           purchaseRate, receiptRate,
           totalCopies: qty, availableCopies: qty,
           createdAt: new Date().toISOString()
         });
-        showMsg('bookFormMsg', 'പുതിയ ബുക്ക് സ്റ്റോക്കിൽ ചേർത്തു!', 'success');
+        showMsg('bookFormMsg', 'Book stock saved successfully.', 'success');
       }
     }
     clearBookForm(false);
     await loadAllData();
-  }catch(e){ showMsg('bookFormMsg', 'Error: ' + e.message, 'error'); }
-  finally{ btn.disabled = false; }
+  }catch(e){
+    showMsg('bookFormMsg', 'Failed to save stock: ' + e.message, 'error');
+  }finally{
+    btn.disabled = false;
+  }
 };
 
 window.editBook = function(id){
@@ -756,10 +909,11 @@ window.editBook = function(id){
   editingBookId = id;
   $('bookFormTitle').textContent = 'Edit Book Stock';
   $('saveBookBtn').textContent = 'Update Stock';
-  $('bookName').value = b.title || '';
   $('bookSection').value = b.section || sectionsList[0] || '';
+  updateBookFormClasses();
   $('bookClass').value = b.className || '1';
   $('bookSubject').value = b.subject || '';
+  $('bookSubject2').value = b.subject2 || '';
   $('bookPurchaseRate').value = b.purchaseRate ?? 0;
   $('bookReceiptRate').value = b.receiptRate ?? 0;
   $('bookQty').value = b.availableCopies ?? 0;
@@ -768,16 +922,17 @@ window.editBook = function(id){
 
 window.zeroStockBook = async function(id){
   const b = books.find(x => x.id === id); if(!b) return;
-  if(!confirm(`"${b.title}" സ്റ്റോക്ക് പൂജ്യം (0) ആക്കണോ?`)) return;
+  if(!confirm(`Set available stock to 0 for ${formatSubjects(b)} (Class ${b.className})?`)) return;
   await updateDoc(doc(db, 'books', id), { availableCopies: 0, updatedAt: new Date().toISOString() });
   await loadAllData();
 };
 
 window.clearBookForm = function(clearM=true){
   editingBookId = null;
-  $('bookFormTitle').textContent = 'Purchase / Add Book to Stock';
-  $('saveBookBtn').textContent = 'Save Book Stock';
-  $('bookName').value = '';
+  $('bookFormTitle').textContent = 'Purchase / Add Book Stock';
+  $('saveBookBtn').textContent = 'Save Stock';
+  if($('bookSubject')) $('bookSubject').value = '';
+  if($('bookSubject2')) $('bookSubject2').value = '';
   $('bookPurchaseRate').value = '';
   $('bookReceiptRate').value = '';
   $('bookQty').value = '1';
@@ -792,47 +947,60 @@ function renderStockTable(){
   const clsF = $('stockClassFilter')?.value || '';
 
   const list = books.filter(b =>
-    (!secF || b.section === secF) &&
+    (!secF || String(b.section) === String(secF)) &&
     (!clsF || String(b.className) === String(clsF)) &&
-    (!q || `${b.title||''} ${b.section||''} ${b.className||''} ${b.subject||''}`.toLowerCase().includes(q))
+    (!q || `${formatSubjects(b)} ${b.section||''} ${b.className||''}`.toLowerCase().includes(q))
   );
 
-  if(!list.length){ $('stockRows').innerHTML = '<tr><td colspan="8">No books found in stock.</td></tr>'; return; }
+  if(!list.length){ $('stockRows').innerHTML = '<tr><td colspan="7">No stock records found.</td></tr>'; return; }
   $('stockRows').innerHTML = list.map(b => `<tr>
-    <td><strong>${esc(b.title)}</strong></td>
     <td><span class="pill blue">${esc(b.section || '-')}</span></td>
     <td>Class ${esc(b.className)}</td>
-    <td>${esc(b.subject || '-')}</td>
+    <td><strong>${esc(formatSubjects(b))}</strong></td>
     <td>₹ ${Number(b.purchaseRate || 0).toFixed(2)}</td>
     <td><strong>₹ ${Number(b.receiptRate || 0).toFixed(2)}</strong></td>
     <td><span class="pill ${Number(b.availableCopies||0)>0?'green':'red'}">${esc(b.availableCopies ?? 0)}</span></td>
     <td class="no-print admin-only" style="${canWrite?'':'display:none'}">
-      <button type="button" class="iconbtn" title="Edit" onclick="editBook('${b.id}')">✏️</button>
-      <button type="button" class="iconbtn" title="Set Stock 0" onclick="zeroStockBook('${b.id}')">0️⃣</button>
+      <button type="button" class="iconbtn" onclick="editBook('${b.id}')">Edit</button>
+      <button type="button" class="iconbtn" onclick="zeroStockBook('${b.id}')">Zero (0)</button>
     </td>
   </tr>`).join('');
 }
 
-/* --- 2. RECEIPT (SALE & STOCK DEDUCTION) --- */
+/* --- 2. RECEIPT (CLASS -> STUDENTS -> BOOKS -> SALE) --- */
 function getNextReceiptSeq(){
   if(!receipts.length) return 1001;
-  const maxSeq = Math.max(...receipts.map(r => Number(r.receiptSeq || 1000)));
-  return maxSeq + 1;
+  return Math.max(...receipts.map(r => Number(r.receiptSeq || 1000))) + 1;
 }
 
 function updateNextReceiptNo(){
-  const nextSeq = getNextReceiptSeq();
-  if($('recNoDisplay')) $('recNoDisplay').value = `REC-${nextSeq}`;
+  if($('recNoDisplay')) $('recNoDisplay').value = `REC-${getNextReceiptSeq()}`;
 }
 
-window.autoFillStudentByAdm = function(){
-  const adm = ($('recAdmNo').value || '').trim().toLowerCase();
-  if(!adm) return;
-  const st = students.find(s => String(s.admissionNo || '').trim().toLowerCase() === adm);
+window.onReceiptClassChange = function(){
+  const cls = $('recClass').value;
+  const classStudents = students.filter(s => String(s.className || '').trim() === String(cls).trim());
+  if($('recStudentSelect')){
+    if(!cls){
+      $('recStudentSelect').innerHTML = '<option value="">Select class first...</option>';
+    } else if(!classStudents.length){
+      $('recStudentSelect').innerHTML = '<option value="">No students in this class (type manually)</option>';
+    } else {
+      $('recStudentSelect').innerHTML = '<option value="">-- Select Student --</option>' +
+        classStudents.map(s => `<option value="${s.id}">${esc(s.name)} (Adm: ${esc(s.admissionNo)})</option>`).join('');
+    }
+  }
+  $('recAdmNo').value = '';
+  $('recStudentName').value = '';
+  populateReceiptBookDropdown();
+};
+
+window.onSelectStudentFromClass = function(){
+  const stId = $('recStudentSelect').value;
+  const st = students.find(s => s.id === stId);
   if(st){
+    $('recAdmNo').value = st.admissionNo || '';
     $('recStudentName').value = st.name || '';
-    $('recClass').value = String(st.className || '');
-    populateReceiptBookDropdown();
   }
 };
 
@@ -841,36 +1009,35 @@ window.populateReceiptBookDropdown = function(){
   const selClass = $('recClass').value;
   const avail = books.filter(b => Number(b.availableCopies || 0) > 0 && (!selClass || String(b.className) === String(selClass)));
   const fallback = books.filter(b => Number(b.availableCopies || 0) > 0);
-  const listToShow = avail.length ? avail : fallback;
+  const list = avail.length ? avail : fallback;
 
   $('recBookSelect').innerHTML = '<option value="">-- Select Book --</option>' +
-    listToShow.map(b => `<option value="${b.id}">${esc(b.title)} (Class ${esc(b.className)} - ${esc(b.section||'')}) — ₹${Number(b.receiptRate||0)} [Stock: ${b.availableCopies}]</option>`).join('');
+    list.map(b => `<option value="${b.id}">${esc(formatSubjects(b))} (Class ${esc(b.className)} - ${esc(b.section||'')}) — ₹${Number(b.receiptRate||0)} [Avail: ${b.availableCopies}]</option>`).join('');
 };
 
 window.addBookToReceipt = function(){
   const bookId = $('recBookSelect').value;
   const qty = Math.max(1, Number($('recBookQty').value) || 1);
-  if(!bookId){ showMsg('receiptMsg', 'ഒരു ബുക്ക് തിരഞ്ഞെടുക്കുക.', 'error'); return; }
+  if(!bookId){ showMsg('receiptMsg', 'Please select a book.', 'error'); return; }
 
   const book = books.find(b => b.id === bookId);
   if(!book) return;
 
-  const existingItem = receiptCart.find(item => item.bookId === bookId);
-  const alreadyQty = existingItem ? existingItem.qty : 0;
-
-  if(alreadyQty + qty > Number(book.availableCopies || 0)){
-    showMsg('receiptMsg', `സ്റ്റോക്കിൽ ${book.availableCopies} എണ്ണം മാത്രമേ ബാക്കിയുള്ളൂ!`, 'error');
+  const existing = receiptCart.find(i => i.bookId === bookId);
+  const currentQty = existing ? existing.qty : 0;
+  if(currentQty + qty > Number(book.availableCopies || 0)){
+    showMsg('receiptMsg', `Only ${book.availableCopies} copies available in stock.`, 'error');
     return;
   }
 
   const rate = Number(book.receiptRate || 0);
-  if(existingItem){
-    existingItem.qty += qty;
-    existingItem.amount = existingItem.qty * rate;
+  if(existing){
+    existing.qty += qty;
+    existing.amount = existing.qty * rate;
   } else {
     receiptCart.push({
       bookId: book.id,
-      title: book.title,
+      title: formatSubjects(book),
       section: book.section || '',
       className: book.className || '',
       rate,
@@ -891,20 +1058,21 @@ window.removeCartItem = function(idx){
 function renderReceiptCart(){
   if(!$('recCartRows')) return;
   if(!receiptCart.length){
-    $('recCartRows').innerHTML = '<tr><td colspan="6" style="color:var(--muted)">No books selected yet.</td></tr>';
+    $('recCartRows').innerHTML = '<tr><td colspan="7" style="color:var(--muted)">No items added to receipt.</td></tr>';
     $('recGrandTotal').textContent = '₹ 0.00';
     return;
   }
   let total = 0;
-  $('recCartRows').innerHTML = receiptCart.map((item, idx) => {
-    total += item.amount;
+  $('recCartRows').innerHTML = receiptCart.map((it, idx) => {
+    total += it.amount;
     return `<tr>
-      <td><strong>${esc(item.title)}</strong></td>
-      <td>Class ${esc(item.className)} (${esc(item.section)})</td>
-      <td>₹ ${item.rate.toFixed(2)}</td>
-      <td>${item.qty}</td>
-      <td><strong>₹ ${item.amount.toFixed(2)}</strong></td>
-      <td><button type="button" class="iconbtn del" onclick="removeCartItem(${idx})">✖</button></td>
+      <td>${esc(it.section)}</td>
+      <td>Class ${esc(it.className)}</td>
+      <td><strong>${esc(it.title)}</strong></td>
+      <td>₹ ${it.rate.toFixed(2)}</td>
+      <td>${it.qty}</td>
+      <td><strong>₹ ${it.amount.toFixed(2)}</strong></td>
+      <td><button type="button" class="iconbtn del" onclick="removeCartItem(${idx})">X</button></td>
     </tr>`;
   }).join('');
   $('recGrandTotal').textContent = `₹ ${total.toFixed(2)}`;
@@ -916,11 +1084,11 @@ window.saveAndPrintReceipt = async function(){
   const className = $('recClass').value;
 
   if(!admNo || !studentName || !className){
-    showMsg('receiptMsg', 'Admission No, Student Name, Class എന്നിവ നൽകുക.', 'error');
+    showMsg('receiptMsg', 'Please enter Class, Admission No, and Student Name.', 'error');
     return;
   }
   if(!receiptCart.length){
-    showMsg('receiptMsg', 'കുറഞ്ഞത് ഒരു ബുക്ക് എങ്കിലും ചേർക്കുക.', 'error');
+    showMsg('receiptMsg', 'Please add at least one book to the receipt.', 'error');
     return;
   }
 
@@ -928,51 +1096,41 @@ window.saveAndPrintReceipt = async function(){
   try{
     const receiptSeq = getNextReceiptSeq();
     const receiptNo = `REC-${receiptSeq}`;
-    const totalAmount = receiptCart.reduce((s, item) => s + item.amount, 0);
+    const totalAmount = receiptCart.reduce((s, i) => s + i.amount, 0);
 
     const receiptData = {
-      receiptSeq,
-      receiptNo,
-      date: todayISO,
-      admissionNo: admNo,
-      studentName,
-      className,
-      items: receiptCart,
-      totalAmount,
-      issuedBy: currentUserName(),
-      createdAt: new Date().toISOString()
+      receiptSeq, receiptNo, date: todayISO,
+      admissionNo: admNo, studentName, className,
+      items: receiptCart, totalAmount,
+      issuedBy: currentUserName(), createdAt: new Date().toISOString()
     };
 
-    // 1. Save Receipt
     const docRef = await addDoc(collection(db, 'book_receipts'), receiptData);
 
-    // 2. Deduct Stock for each book
     for(const item of receiptCart){
       const b = books.find(x => x.id === item.bookId);
       if(b){
         const nextAvail = Math.max(0, Number(b.availableCopies || 0) - Number(item.qty));
-        await updateDoc(doc(db, 'books', b.id), {
-          availableCopies: nextAvail,
-          updatedAt: new Date().toISOString()
-        });
+        await updateDoc(doc(db, 'books', b.id), { availableCopies: nextAvail, updatedAt: new Date().toISOString() });
       }
     }
 
-    showMsg('receiptMsg', `Receipt ${receiptNo} സേവ് ചെയ്തു, സ്റ്റോക്ക് അപ്ഡേറ്റ് ആയി!`, 'success');
+    showMsg('receiptMsg', `Receipt ${receiptNo} saved and stock updated.`, 'success');
     resetReceiptForm(false);
     await loadAllData();
     openReceiptPrintView({ id: docRef.id, ...receiptData });
   }catch(e){
-    showMsg('receiptMsg', 'Error: ' + e.message, 'error');
+    showMsg('receiptMsg', 'Error saving receipt: ' + e.message, 'error');
   }finally{
     btn.disabled = false;
   }
 };
 
 window.resetReceiptForm = function(clearM=true){
+  $('recClass').value = '';
+  $('recStudentSelect').innerHTML = '<option value="">Select class first...</option>';
   $('recAdmNo').value = '';
   $('recStudentName').value = '';
-  $('recClass').value = '';
   receiptCart = [];
   renderReceiptCart();
   updateNextReceiptNo();
@@ -983,18 +1141,18 @@ window.resetReceiptForm = function(clearM=true){
 function renderRecentReceipts(){
   if(!$('recentReceiptRows')) return;
   const rev = [...receipts].reverse();
-  if(!rev.length){ $('recentReceiptRows').innerHTML = '<tr><td colspan="8">No receipts created yet.</td></tr>'; return; }
+  if(!rev.length){ $('recentReceiptRows').innerHTML = '<tr><td colspan="8">No receipts found.</td></tr>'; return; }
   $('recentReceiptRows').innerHTML = rev.slice(0, 25).map(r => {
-    const bookSummary = (r.items || []).map(i => `${i.title} (x${i.qty})`).join(', ');
+    const summary = (r.items || []).map(i => `${i.title} (x${i.qty})`).join(', ');
     return `<tr>
       <td><strong>${esc(r.receiptNo)}</strong></td>
       <td>${esc(r.date)}</td>
       <td>${esc(r.admissionNo)}</td>
       <td><strong>${esc(r.studentName)}</strong></td>
       <td>Class ${esc(r.className)}</td>
-      <td>${esc(bookSummary)}</td>
+      <td>${esc(summary)}</td>
       <td><strong>₹ ${Number(r.totalAmount||0).toFixed(2)}</strong></td>
-      <td class="no-print"><button type="button" class="btn smallbtn sec" onclick="printReceiptById('${r.id}')">🖨️ Print</button></td>
+      <td class="no-print"><button type="button" class="btn smallbtn sec" onclick="printReceiptById('${r.id}')">Print</button></td>
     </tr>`;
   }).join('');
 }
@@ -1018,7 +1176,7 @@ function openReceiptPrintView(r){
   $('printableReceiptArea').innerHTML = `
     <div class="receipt-head">
       <h2>KYHSS ATHAVANAD</h2>
-      <p>Book Distribution & Sales Receipt</p>
+      <p>Book Receipt</p>
     </div>
     <div class="receipt-meta">
       <div><strong>Receipt No:</strong> ${esc(r.receiptNo)}</div>
@@ -1031,7 +1189,7 @@ function openReceiptPrintView(r){
       <thead>
         <tr>
           <th style="width:36px">#</th>
-          <th>Book Name</th>
+          <th>Subject / Book</th>
           <th>Rate</th>
           <th>Qty</th>
           <th style="text-align:right">Amount</th>
@@ -1064,30 +1222,28 @@ window.closeReceiptModal = function(){
   document.body.classList.remove('printing-receipt');
 };
 
-/* --- 3. SETTINGS REPORTS (CLASS-WISE & RECEIPT NO ORDER) --- */
+/* --- 3. SETTINGS REPORTS --- */
 window.renderSettingsReport = function(){
   if(!$('reportTypeSelect')) return;
   const type = $('reportTypeSelect').value;
   const clsFilter = $('repClassFilter')?.value || '';
-
   if($('classFilterWrap')) $('classFilterWrap').style.display = type === 'class_wise' ? '' : 'none';
 
   if(type === 'class_wise'){
-    $('reportHeading').textContent = clsFilter ? `Class ${clsFilter} — Stock & Sales Report` : 'Class-Wise Report (Stock & Sales)';
+    $('reportHeading').textContent = clsFilter ? `Class ${clsFilter} — Class-Wise Report` : 'Class-Wise Report';
     $('reportTableHead').innerHTML = `
       <tr>
         <th>Class</th>
         <th>Section</th>
-        <th>Book Name</th>
+        <th>Subject(s)</th>
         <th>Purchase Rate</th>
         <th>Receipt Rate</th>
         <th>Sold Qty</th>
         <th>Available Stock</th>
-        <th>Total Sale Value (₹)</th>
+        <th>Sale Amount (₹)</th>
       </tr>
     `;
 
-    // Calculate sold qty per book from receipts
     const soldMap = {};
     receipts.forEach(r => {
       (r.items || []).forEach(it => {
@@ -1095,22 +1251,22 @@ window.renderSettingsReport = function(){
       });
     });
 
-    const filteredBooks = books
+    const filtered = books
       .filter(b => !clsFilter || String(b.className) === String(clsFilter))
       .sort((a,b) => String(a.className).localeCompare(String(b.className), undefined, {numeric:true}));
 
-    if(!filteredBooks.length){
-      $('reportTableBody').innerHTML = '<tr><td colspan="8">No data found for selected class.</td></tr>';
+    if(!filtered.length){
+      $('reportTableBody').innerHTML = '<tr><td colspan="8">No data available.</td></tr>';
       return;
     }
 
-    $('reportTableBody').innerHTML = filteredBooks.map(b => {
+    $('reportTableBody').innerHTML = filtered.map(b => {
       const sold = soldMap[b.id] || 0;
       const saleVal = sold * Number(b.receiptRate || 0);
       return `<tr>
         <td><strong>Class ${esc(b.className)}</strong></td>
         <td>${esc(b.section || '-')}</td>
-        <td>${esc(b.title)}</td>
+        <td>${esc(formatSubjects(b))}</td>
         <td>₹ ${Number(b.purchaseRate||0).toFixed(2)}</td>
         <td>₹ ${Number(b.receiptRate||0).toFixed(2)}</td>
         <td><strong>${sold}</strong></td>
@@ -1127,20 +1283,20 @@ window.renderSettingsReport = function(){
         <th>Adm No.</th>
         <th>Student Name</th>
         <th>Class</th>
-        <th>Books Purchased</th>
+        <th>Items</th>
         <th>Total Amount (₹)</th>
       </tr>
     `;
 
-    const orderedReceipts = [...receipts].sort((a,b) => Number(a.receiptSeq||0) - Number(b.receiptSeq||0));
-    if(!orderedReceipts.length){
-      $('reportTableBody').innerHTML = '<tr><td colspan="7">No receipts recorded yet.</td></tr>';
+    const ordered = [...receipts].sort((a,b) => Number(a.receiptSeq||0) - Number(b.receiptSeq||0));
+    if(!ordered.length){
+      $('reportTableBody').innerHTML = '<tr><td colspan="7">No receipts found.</td></tr>';
       return;
     }
 
-    let grandSum = 0;
-    const rows = orderedReceipts.map(r => {
-      grandSum += Number(r.totalAmount || 0);
+    let grand = 0;
+    const rows = ordered.map(r => {
+      grand += Number(r.totalAmount || 0);
       const itemsText = (r.items || []).map(i => `${i.title} (x${i.qty})`).join(', ');
       return `<tr>
         <td><strong>${esc(r.receiptNo)}</strong></td>
@@ -1155,11 +1311,59 @@ window.renderSettingsReport = function(){
 
     $('reportTableBody').innerHTML = rows + `
       <tr style="background:#f8fafc;font-weight:700">
-        <td colspan="6" style="text-align:right">Total Collection:</td>
-        <td>₹ ${grandSum.toFixed(2)}</td>
+        <td colspan="6" style="text-align:right">Grand Total:</td>
+        <td>₹ ${grand.toFixed(2)}</td>
       </tr>
     `;
   }
+};
+
+/* --- 4. FEATURES TAB ACTIONS --- */
+window.clearSectionStockZero = async function(){
+  const sec = $('clearSectionSelect').value;
+  if(!sec) return;
+  const targets = books.filter(b => String(b.section) === String(sec));
+  if(!targets.length){ showMsg('featClearMsg', `No items in ${sec} section.`, 'error'); return; }
+  if(!confirm(`Set stock to 0 for all ${targets.length} item(s) in ${sec}?`)) return;
+
+  for(const b of targets){
+    await updateDoc(doc(db, 'books', b.id), { availableCopies: 0, updatedAt: new Date().toISOString() });
+  }
+  showMsg('featClearMsg', `Cleared ${targets.length} item(s) in ${sec} to 0.`, 'success');
+  await loadAllData();
+};
+
+function renderLowStock(){
+  if(!$('lowStockRows')) return;
+  const low = books.filter(b => Number(b.availableCopies || 0) <= 5);
+  if(!low.length){ $('lowStockRows').innerHTML = '<tr><td colspan="5">No low stock items.</td></tr>'; return; }
+  $('lowStockRows').innerHTML = low.map(b => `<tr>
+    <td>${esc(b.section)}</td>
+    <td>Class ${esc(b.className)}</td>
+    <td><strong>${esc(formatSubjects(b))}</strong></td>
+    <td>₹ ${Number(b.receiptRate||0).toFixed(2)}</td>
+    <td><span class="pill ${Number(b.availableCopies||0)===0?'red':'blue'}">${esc(b.availableCopies ?? 0)}</span></td>
+  </tr>`).join('');
+}
+
+function downloadCsvFile(rows, filename){
+  const csv = rows.map(r => r.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+}
+
+window.exportStockCSV = function(){
+  downloadCsvFile(
+    [['Section','Class','Subjects','PurchaseRate','ReceiptRate','AvailableStock'], ...books.map(b => [b.section,b.className,formatSubjects(b),b.purchaseRate,b.receiptRate,b.availableCopies])],
+    `KYHSS_Stock_${todayISO}.csv`
+  );
+};
+
+window.exportReceiptsCSV = function(){
+  downloadCsvFile(
+    [['ReceiptNo','Date','AdmNo','StudentName','Class','TotalAmount'], ...receipts.map(r => [r.receiptNo,r.date,r.admissionNo,r.studentName,r.className,r.totalAmount])],
+    `KYHSS_Receipts_${todayISO}.csv`
+  );
 };
 
 window.exportCurrentReportCSV = function(){
@@ -1169,10 +1373,7 @@ window.exportCurrentReportCSV = function(){
     [...tr.querySelectorAll('th,td')].map(td => `"${td.innerText.replace(/"/g,'""')}"`).join(',')
   );
   const blob = new Blob([rows.join('\n')], {type:'text/csv;charset=utf-8;'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `KYHSS_Book_Report_${todayISO}.csv`;
-  a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `KYHSS_Report_${todayISO}.csv`; a.click();
 };
 </script>
 </body>
