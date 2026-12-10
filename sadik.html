@@ -41,7 +41,7 @@ header span{font-size:12px;color:#cbd5e1}
 .kpi-val{font-size:24px;font-weight:700;margin-top:6px}
 .kpi-sub{font-size:12px;color:var(--muted);margin-top:4px}
 
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px #0f172a06}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 .card h2{margin:0 0 12px;font-size:16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 
 .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -94,8 +94,7 @@ th{background:#f8fafc;color:#475569;font-size:12px;font-weight:700}
 .msg{font-size:13px;margin-top:10px;font-weight:600}
 .msg.err{color:var(--red)}.msg.ok{color:var(--green)}
 
-/* Print Receipt Modal */
-.modal-bg{display:none;position:fixed;inset:0;background:#0f172a80;z-index:999;align-items:center;justify-content:center;padding:16px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:999;align-items:center;justify-content:center;padding:16px}
 .modal-bg.active{display:flex}
 .modal-box{background:#fff;border-radius:12px;padding:20px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto}
 .sheet{border:1px solid #cbd5e1;border-radius:8px;padding:16px;background:#fff}
@@ -127,12 +126,11 @@ th{background:#f8fafc;color:#475569;font-size:12px;font-weight:700}
     <span id="headerDate"></span>
   </div>
   <div class="no-print" style="display:flex;gap:8px">
-    <button type="button" class="btn smallbtn teal" onclick="exportCSV()">Export CSV</button>
+    <button type="button" class="btn smallbtn teal" id="exportCsvBtn">Export CSV</button>
   </div>
 </header>
 
 <div class="wrap">
-  <!-- SUMMARY KPIs -->
   <div class="stats-3">
     <div class="kpi">
       <div class="kpi-title">Total Receipts</div>
@@ -147,11 +145,10 @@ th{background:#f8fafc;color:#475569;font-size:12px;font-weight:700}
     <div class="kpi">
       <div class="kpi-title">Pending / Bounced</div>
       <div class="kpi-val" style="color:var(--amber)" id="kpiPendingAmt">₹ 0.00</div>
-      <div class="kpi-sub" id="kpiPendingCount">0 pending</div>
+      <div class="kpi-sub" id="kpiPendingCount">0 pending / bounced</div>
     </div>
   </div>
 
-  <!-- RECEIPT ENTRY FORM -->
   <div class="card no-print">
     <h2>New Cheque Receipt</h2>
     <div class="grid-4">
@@ -212,19 +209,18 @@ th{background:#f8fafc;color:#475569;font-size:12px;font-weight:700}
     </div>
 
     <div class="actions">
-      <button type="button" class="btn" onclick="saveReceipt(true)">Save & Print Receipt</button>
-      <button type="button" class="btn teal" onclick="saveReceipt(false)">Save Only</button>
-      <button type="button" class="btn sec" onclick="clearForm()">Clear</button>
+      <button type="button" class="btn" id="savePrintBtn">Save & Print Receipt</button>
+      <button type="button" class="btn teal" id="saveOnlyBtn">Save Only</button>
+      <button type="button" class="btn sec" id="clearFormBtn">Clear</button>
     </div>
     <div id="formMsg" class="msg"></div>
   </div>
 
-  <!-- RECEIPT REGISTER -->
   <div class="card">
     <h2>Cheque Receipts</h2>
     <div class="toolbar no-print">
-      <input id="searchInput" placeholder="Search by receipt no, customer, cheque no, or bank..." oninput="renderTable()">
-      <select id="statusFilter" onchange="renderTable()" style="max-width:170px">
+      <input id="searchInput" placeholder="Search by receipt no, customer, cheque no, or bank...">
+      <select id="statusFilter" style="max-width:170px">
         <option value="">All Status</option>
         <option value="Pending">Pending</option>
         <option value="Cleared">Cleared</option>
@@ -254,255 +250,281 @@ th{background:#f8fafc;color:#475569;font-size:12px;font-weight:700}
   </div>
 </div>
 
-<!-- PRINT RECEIPT MODAL -->
-<div id="slipModal" class="modal-bg" onclick="if(event.target===this)closeSlip()">
+<div id="slipModal" class="modal-bg">
   <div class="modal-box">
     <div id="slipContent" class="sheet"></div>
     <div class="actions no-print" style="justify-content:flex-end">
-      <button type="button" class="btn teal" onclick="printSlipNow()">Print</button>
-      <button type="button" class="btn sec" onclick="closeSlip()">Close</button>
+      <button type="button" class="btn teal" id="printSlipBtn">Print</button>
+      <button type="button" class="btn sec" id="closeSlipBtn">Close</button>
     </div>
   </div>
 </div>
 
 <script>
-const STORAGE_KEY = 'kyhss_cheque_receipts_v1';
-let receipts = [];
+(function(){
+  const STORAGE_KEY = 'kyhss_cheque_receipts_v1';
+  let receipts = [];
+  let memoryFallback = [];
 
-const $ = id => document.getElementById(id);
-const todayStr = new Date().toISOString().split('T')[0];
+  const $ = id => document.getElementById(id);
+  const todayStr = new Date().toISOString().split('T')[0];
 
-$('headerDate').textContent = new Date().toLocaleDateString('en-IN', {
-  weekday:'short', day:'numeric', month:'short', year:'numeric'
-});
-$('recDate').value = todayStr;
-$('chqDate').value = todayStr;
-
-function esc(v){
-  return String(v ?? '').replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[c]));
-}
-
-function showMsg(text, ok){
-  const el = $('formMsg');
-  el.textContent = text;
-  el.className = 'msg ' + (ok ? 'ok' : 'err');
-  setTimeout(() => { if(el.textContent === text) el.textContent = ''; }, 4000);
-}
-
-function loadStorage(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    receipts = raw ? JSON.parse(raw) : [];
-    if(!Array.isArray(receipts)) receipts = [];
-  }catch(e){
-    receipts = [];
-  }
-  setNextReceiptNo();
-  renderAll();
-}
-
-function saveStorage(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(receipts));
-}
-
-function setNextReceiptNo(){
-  const maxSeq = receipts.reduce((m, r) => Math.max(m, Number(r.seq || 1000)), 1000);
-  $('recNo').value = `CHQ-${maxSeq + 1}`;
-}
-
-window.saveReceipt = function(shouldPrint){
-  const custName = $('custName').value.trim();
-  const custPhone = $('custPhone').value.trim();
-  const chqNo = $('chqNo').value.trim();
-  const bankName = $('bankName').value.trim();
-  const chqDate = $('chqDate').value || todayStr;
-  const recDate = $('recDate').value || todayStr;
-  const amount = Number($('chqAmount').value);
-  const status = $('chqStatus').value;
-  const purpose = $('chqPurpose').value.trim();
-  const remark = $('chqRemark').value.trim();
-
-  if(!custName || !chqNo || !bankName || !(amount > 0)){
-    showMsg('Please enter Customer Name, Cheque No, Bank Name, and valid Amount.', false);
-    return;
-  }
-
-  const maxSeq = receipts.reduce((m, r) => Math.max(m, Number(r.seq || 1000)), 1000);
-  const seq = maxSeq + 1;
-  const recNo = `CHQ-${seq}`;
-
-  const entry = {
-    id: String(Date.now()),
-    seq,
-    recNo,
-    recDate,
-    custName,
-    custPhone,
-    chqNo,
-    bankName,
-    chqDate,
-    amount,
-    status,
-    purpose,
-    remark
-  };
-
-  receipts.unshift(entry);
-  saveStorage();
-  setNextReceiptNo();
-  clearForm(false);
-  renderAll();
-  showMsg(`Receipt ${recNo} saved.`, true);
-
-  if(shouldPrint){
-    openSlip(entry.id);
-  }
-};
-
-window.clearForm = function(resetMsg = true){
-  $('custName').value = '';
-  $('custPhone').value = '';
-  $('chqNo').value = '';
-  $('bankName').value = '';
-  $('chqAmount').value = '';
-  $('chqStatus').value = 'Pending';
-  $('chqPurpose').value = '';
-  $('chqRemark').value = '';
+  $('headerDate').textContent = new Date().toLocaleDateString('en-IN', {
+    weekday:'short', day:'numeric', month:'short', year:'numeric'
+  });
   $('recDate').value = todayStr;
   $('chqDate').value = todayStr;
-  if(resetMsg) $('formMsg').textContent = '';
-};
 
-window.cycleStatus = function(id){
-  const order = ['Pending', 'Cleared', 'Bounced'];
-  const r = receipts.find(x => x.id === id);
-  if(!r) return;
-  const nextIdx = (order.indexOf(r.status) + 1) % order.length;
-  r.status = order[nextIdx];
-  saveStorage();
-  renderAll();
-};
-
-window.deleteReceipt = function(id){
-  const r = receipts.find(x => x.id === id);
-  if(!r) return;
-  if(!confirm(`Delete receipt ${r.recNo}?`)) return;
-  receipts = receipts.filter(x => x.id !== id);
-  saveStorage();
-  setNextReceiptNo();
-  renderAll();
-};
-
-function renderKPIs(){
-  const totalAmt = receipts.reduce((s, r) => s + Number(r.amount || 0), 0);
-  const clearedAmt = receipts.filter(r => r.status === 'Cleared').reduce((s, r) => s + Number(r.amount || 0), 0);
-  const pendingList = receipts.filter(r => r.status !== 'Cleared');
-  const pendingAmt = pendingList.reduce((s, r) => s + Number(r.amount || 0), 0);
-
-  $('kpiCount').textContent = receipts.length;
-  $('kpiTotalAmt').textContent = `₹ ${totalAmt.toFixed(2)}`;
-  $('kpiClearedAmt').textContent = `Cleared: ₹ ${clearedAmt.toFixed(2)}`;
-  $('kpiPendingAmt').textContent = `₹ ${pendingAmt.toFixed(2)}`;
-  $('kpiPendingCount').textContent = `${pendingList.length} pending / bounced`;
-}
-
-window.renderTable = function(){
-  const q = ($('searchInput').value || '').trim().toLowerCase();
-  const st = $('statusFilter').value;
-
-  const list = receipts.filter(r => {
-    const matchSt = !st || r.status === st;
-    const matchQ = !q || `${r.recNo} ${r.custName} ${r.chqNo} ${r.bankName}`.toLowerCase().includes(q);
-    return matchSt && matchQ;
-  });
-
-  if(!list.length){
-    $('receiptRows').innerHTML = '<tr><td colspan="8">No matching receipts found.</td></tr>';
-    return;
+  function esc(v){
+    return String(v ?? '').replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
   }
 
-  $('receiptRows').innerHTML = list.map(r => {
-    const pillClass = r.status === 'Cleared' ? 'green' : (r.status === 'Bounced' ? 'red' : 'amber');
-    return `<tr>
-      <td><strong>${esc(r.recNo)}</strong></td>
-      <td>${esc(r.recDate)}</td>
-      <td><strong>${esc(r.custName)}</strong>${r.custPhone ? `<div style="font-size:11.5px;color:var(--muted)">${esc(r.custPhone)}</div>` : ''}</td>
-      <td>${esc(r.chqNo)}</td>
-      <td>${esc(r.bankName)}</td>
-      <td><strong>₹ ${Number(r.amount || 0).toFixed(2)}</strong></td>
-      <td><span class="pill ${pillClass}" style="cursor:pointer" title="Click to change status" onclick="cycleStatus('${r.id}')">${esc(r.status)}</span></td>
-      <td class="no-print">
-        <button type="button" class="btn smallbtn sec" onclick="openSlip('${r.id}')">Print</button>
-        <button type="button" class="btn smallbtn danger" onclick="deleteReceipt('${r.id}')">Del</button>
-      </td>
-    </tr>`;
-  }).join('');
-};
+  function showMsg(text, ok){
+    const el = $('formMsg');
+    el.textContent = text;
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
 
-window.openSlip = function(id){
-  const r = receipts.find(x => x.id === id);
-  if(!r) return;
+  function loadStorage(){
+    try{
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      receipts = Array.isArray(parsed) ? parsed : [];
+    }catch(e){
+      receipts = memoryFallback.slice();
+    }
+    setNextReceiptNo();
+    renderAll();
+  }
 
-  $('slipContent').innerHTML = `
-    <div class="sheet-head">
-      <h3>CHEQUE RECEIPT</h3>
-      <p>Acknowledgment of Cheque Received</p>
-    </div>
-    <div class="sheet-row"><span><strong>Receipt No:</strong></span><span>${esc(r.recNo)}</span></div>
-    <div class="sheet-row"><span><strong>Receipt Date:</strong></span><span>${esc(r.recDate)}</span></div>
-    <div class="sheet-row"><span><strong>Customer:</strong></span><span>${esc(r.custName)}</span></div>
-    ${r.custPhone ? `<div class="sheet-row"><span><strong>Phone:</strong></span><span>${esc(r.custPhone)}</span></div>` : ''}
-    <div class="sheet-row"><span><strong>Cheque No:</strong></span><span>${esc(r.chqNo)}</span></div>
-    <div class="sheet-row"><span><strong>Bank Name:</strong></span><span>${esc(r.bankName)}</span></div>
-    <div class="sheet-row"><span><strong>Cheque Date:</strong></span><span>${esc(r.chqDate)}</span></div>
-    ${r.purpose ? `<div class="sheet-row"><span><strong>Purpose:</strong></span><span>${esc(r.purpose)}</span></div>` : ''}
-    <div class="sheet-row"><span><strong>Status:</strong></span><span>${esc(r.status)}</span></div>
-    <div class="sheet-row" style="font-size:15px;font-weight:700;padding-top:10px;border-bottom:0">
-      <span>Amount Received:</span>
-      <span>₹ ${Number(r.amount || 0).toFixed(2)}</span>
-    </div>
-    <div style="margin-top:24px;display:flex;justify-content:space-between;font-size:12px;color:#475569">
-      <span>${esc(r.remark || '')}</span>
-      <span>Authorized Signature</span>
-    </div>
-  `;
-  $('slipModal').classList.add('active');
-};
+  function saveStorage(){
+    memoryFallback = receipts.slice();
+    try{
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(receipts));
+    }catch(e){}
+  }
 
-window.printSlipNow = function(){
-  document.body.classList.add('printing-slip');
-  window.print();
-  setTimeout(() => document.body.classList.remove('printing-slip'), 500);
-};
+  function setNextReceiptNo(){
+    const maxSeq = receipts.reduce((m, r) => Math.max(m, Number(r.seq || 1000)), 1000);
+    $('recNo').value = `CHQ-${maxSeq + 1}`;
+  }
 
-window.closeSlip = function(){
-  $('slipModal').classList.remove('active');
-  document.body.classList.remove('printing-slip');
-};
+  function saveReceipt(shouldPrint){
+    const custName = $('custName').value.trim();
+    const custPhone = $('custPhone').value.trim();
+    const chqNo = $('chqNo').value.trim();
+    const bankName = $('bankName').value.trim();
+    const chqDate = $('chqDate').value || todayStr;
+    const recDate = $('recDate').value || todayStr;
+    const amount = Number($('chqAmount').value);
+    const status = $('chqStatus').value;
+    const purpose = $('chqPurpose').value.trim();
+    const remark = $('chqRemark').value.trim();
 
-window.exportCSV = function(){
-  const header = ['ReceiptNo','ReceiptDate','CustomerName','Phone','ChequeNo','BankName','ChequeDate','Amount','Status','Purpose','Remark'];
-  const rows = receipts.map(r => [
-    r.recNo, r.recDate, r.custName, r.custPhone, r.chqNo, r.bankName, r.chqDate, r.amount, r.status, r.purpose, r.remark
-  ]);
-  const csv = [header, ...rows]
-    .map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-    .join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `Cheque_Receipts_${todayStr}.csv`;
-  a.click();
-};
+    if(!custName || !chqNo || !bankName || !(amount > 0)){
+      showMsg('Please enter Customer Name, Cheque No, Bank Name, and a valid Amount.', false);
+      return;
+    }
 
-function renderAll(){
-  renderKPIs();
-  renderTable();
-}
+    const maxSeq = receipts.reduce((m, r) => Math.max(m, Number(r.seq || 1000)), 1000);
+    const seq = maxSeq + 1;
+    const recNo = `CHQ-${seq}`;
 
-loadStorage();
+    const entry = {
+      id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
+      seq,
+      recNo,
+      recDate,
+      custName,
+      custPhone,
+      chqNo,
+      bankName,
+      chqDate,
+      amount,
+      status,
+      purpose,
+      remark
+    };
+
+    receipts.unshift(entry);
+    saveStorage();
+    setNextReceiptNo();
+    clearForm(false);
+    renderAll();
+    showMsg(`Receipt ${recNo} saved.`, true);
+
+    if(shouldPrint){
+      openSlip(entry.id);
+    }
+  }
+
+  function clearForm(resetMsg = true){
+    $('custName').value = '';
+    $('custPhone').value = '';
+    $('chqNo').value = '';
+    $('bankName').value = '';
+    $('chqAmount').value = '';
+    $('chqStatus').value = 'Pending';
+    $('chqPurpose').value = '';
+    $('chqRemark').value = '';
+    $('recDate').value = todayStr;
+    $('chqDate').value = todayStr;
+    if(resetMsg) $('formMsg').textContent = '';
+  }
+
+  function cycleStatus(id){
+    const order = ['Pending', 'Cleared', 'Bounced'];
+    const r = receipts.find(x => x.id === id);
+    if(!r) return;
+    const nextIdx = (order.indexOf(r.status) + 1) % order.length;
+    r.status = order[nextIdx];
+    saveStorage();
+    renderAll();
+  }
+
+  function deleteReceipt(id){
+    const r = receipts.find(x => x.id === id);
+    if(!r) return;
+    if(!window.confirm(`Delete receipt ${r.recNo}?`)) return;
+    receipts = receipts.filter(x => x.id !== id);
+    saveStorage();
+    setNextReceiptNo();
+    renderAll();
+  }
+
+  function renderKPIs(){
+    const totalAmt = receipts.reduce((s, r) => s + Number(r.amount || 0), 0);
+    const clearedAmt = receipts.filter(r => r.status === 'Cleared').reduce((s, r) => s + Number(r.amount || 0), 0);
+    const pendingList = receipts.filter(r => r.status !== 'Cleared');
+    const pendingAmt = pendingList.reduce((s, r) => s + Number(r.amount || 0), 0);
+
+    $('kpiCount').textContent = receipts.length;
+    $('kpiTotalAmt').textContent = `₹ ${totalAmt.toFixed(2)}`;
+    $('kpiClearedAmt').textContent = `Cleared: ₹ ${clearedAmt.toFixed(2)}`;
+    $('kpiPendingAmt').textContent = `₹ ${pendingAmt.toFixed(2)}`;
+    $('kpiPendingCount').textContent = `${pendingList.length} pending / bounced`;
+  }
+
+  function renderTable(){
+    const q = ($('searchInput').value || '').trim().toLowerCase();
+    const st = $('statusFilter').value;
+
+    const list = receipts.filter(r => {
+      const matchSt = !st || r.status === st;
+      const matchQ = !q || `${r.recNo} ${r.custName} ${r.chqNo} ${r.bankName}`.toLowerCase().includes(q);
+      return matchSt && matchQ;
+    });
+
+    if(!list.length){
+      $('receiptRows').innerHTML = '<tr><td colspan="8">No matching receipts found.</td></tr>';
+      return;
+    }
+
+    $('receiptRows').innerHTML = list.map(r => {
+      const pillClass = r.status === 'Cleared' ? 'green' : (r.status === 'Bounced' ? 'red' : 'amber');
+      return `<tr>
+        <td><strong>${esc(r.recNo)}</strong></td>
+        <td>${esc(r.recDate)}</td>
+        <td><strong>${esc(r.custName)}</strong>${r.custPhone ? `<div style="font-size:11.5px;color:var(--muted)">${esc(r.custPhone)}</div>` : ''}</td>
+        <td>${esc(r.chqNo)}</td>
+        <td>${esc(r.bankName)}</td>
+        <td><strong>₹ ${Number(r.amount || 0).toFixed(2)}</strong></td>
+        <td><button type="button" class="pill ${pillClass}" style="border:0;cursor:pointer" data-action="status" data-id="${esc(r.id)}">${esc(r.status)}</button></td>
+        <td class="no-print">
+          <button type="button" class="btn smallbtn sec" data-action="print" data-id="${esc(r.id)}">Print</button>
+          <button type="button" class="btn smallbtn danger" data-action="delete" data-id="${esc(r.id)}">Del</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function openSlip(id){
+    const r = receipts.find(x => x.id === id);
+    if(!r) return;
+
+    $('slipContent').innerHTML = `
+      <div class="sheet-head">
+        <h3>CHEQUE RECEIPT</h3>
+        <p>Acknowledgment of Cheque Received</p>
+      </div>
+      <div class="sheet-row"><span><strong>Receipt No:</strong></span><span>${esc(r.recNo)}</span></div>
+      <div class="sheet-row"><span><strong>Receipt Date:</strong></span><span>${esc(r.recDate)}</span></div>
+      <div class="sheet-row"><span><strong>Customer:</strong></span><span>${esc(r.custName)}</span></div>
+      ${r.custPhone ? `<div class="sheet-row"><span><strong>Phone:</strong></span><span>${esc(r.custPhone)}</span></div>` : ''}
+      <div class="sheet-row"><span><strong>Cheque No:</strong></span><span>${esc(r.chqNo)}</span></div>
+      <div class="sheet-row"><span><strong>Bank Name:</strong></span><span>${esc(r.bankName)}</span></div>
+      <div class="sheet-row"><span><strong>Cheque Date:</strong></span><span>${esc(r.chqDate)}</span></div>
+      ${r.purpose ? `<div class="sheet-row"><span><strong>Purpose:</strong></span><span>${esc(r.purpose)}</span></div>` : ''}
+      <div class="sheet-row"><span><strong>Status:</strong></span><span>${esc(r.status)}</span></div>
+      <div class="sheet-row" style="font-size:15px;font-weight:700;padding-top:10px;border-bottom:0">
+        <span>Amount Received:</span>
+        <span>₹ ${Number(r.amount || 0).toFixed(2)}</span>
+      </div>
+      <div style="margin-top:24px;display:flex;justify-content:space-between;font-size:12px;color:#475569">
+        <span>${esc(r.remark || '')}</span>
+        <span>Authorized Signature</span>
+      </div>
+    `;
+    $('slipModal').classList.add('active');
+  }
+
+  function printSlipNow(){
+    document.body.classList.add('printing-slip');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing-slip'), 500);
+  }
+
+  function closeSlip(){
+    $('slipModal').classList.remove('active');
+    document.body.classList.remove('printing-slip');
+  }
+
+  function exportCSV(){
+    const header = ['ReceiptNo','ReceiptDate','CustomerName','Phone','ChequeNo','BankName','ChequeDate','Amount','Status','Purpose','Remark'];
+    const rows = receipts.map(r => [
+      r.recNo, r.recDate, r.custName, r.custPhone, r.chqNo, r.bankName, r.chqDate, r.amount, r.status, r.purpose, r.remark
+    ]);
+    const csv = [header, ...rows]
+      .map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Cheque_Receipts_${todayStr}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function renderAll(){
+    renderKPIs();
+    renderTable();
+  }
+
+  $('savePrintBtn').addEventListener('click', () => saveReceipt(true));
+  $('saveOnlyBtn').addEventListener('click', () => saveReceipt(false));
+  $('clearFormBtn').addEventListener('click', () => clearForm(true));
+  $('exportCsvBtn').addEventListener('click', exportCSV);
+  $('searchInput').addEventListener('input', renderTable);
+  $('statusFilter').addEventListener('change', renderTable);
+  $('printSlipBtn').addEventListener('click', printSlipNow);
+  $('closeSlipBtn').addEventListener('click', closeSlip);
+  $('slipModal').addEventListener('click', e => { if(e.target === $('slipModal')) closeSlip(); });
+
+  $('receiptRows').addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if(!btn) return;
+    const action = btn.getAttribute('data-action');
+    const id = btn.getAttribute('data-id');
+    if(action === 'status') cycleStatus(id);
+    if(action === 'print') openSlip(id);
+    if(action === 'delete') deleteReceipt(id);
+  });
+
+  loadStorage();
+})();
 </script>
 </body>
 </html>
