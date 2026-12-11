@@ -1,747 +1,773 @@
- <!DOCTYPE html>
+ 
+<!DOCTYPE html>
 <html lang="ml">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chicken Shop Billing & Dashboard</title>
+<title>Chicken Shop Billing</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#1e293b}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6f8;color:#17212b}
+header{background:#c62828;color:white;padding:16px;text-align:center}
+header h1{font-size:22px;margin:0}
+header p{font-size:12px;margin:5px 0 0}
+.sync{font-size:11px;margin-top:7px}
+.layout{display:flex;min-height:calc(100vh - 75px)}
+.sidebar{width:210px;flex-shrink:0;background:white;padding:14px 10px;box-shadow:2px 0 8px #0000000c}
+.tab-btn{width:100%;display:block;text-align:left;border:0;background:#f1f3f5;color:#263238;padding:15px 12px;margin-bottom:9px;border-radius:9px;font-size:15px;font-weight:bold;cursor:pointer}
+.tab-btn.active{background:#c62828;color:white}
+main{padding:16px;width:min(100%,1050px);margin:0 auto}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:white;border-radius:12px;padding:16px;margin-bottom:15px;box-shadow:0 2px 10px #1020300c}
+.card h2{font-size:18px;margin:0 0 14px;color:#b71c1c}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+.field input,.field select{width:100%;padding:13px;border:1px solid #cbd5dc;border-radius:8px;font-size:16px}
+.btn{border:0;border-radius:8px;padding:12px 16px;font-weight:bold;font-size:14px;cursor:pointer;margin:4px 3px 0 0}
+.green{background:#16834a;color:white}
+.red{background:#c62828;color:white}
+.grey{background:#e8edf0;color:#263238}
+.blue{background:#1769aa;color:white}
+.bill-head,.bill-row{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:8px;align-items:center}
+.bill-head{background:#c62828;color:white;padding:10px;border-radius:8px;font-size:12px;font-weight:bold;text-align:center}
+.bill-row{padding:9px 0;border-bottom:1px solid #e6eaed}
+.bill-row input{width:100%;min-width:0;padding:12px 8px;border:1px solid #cbd5dc;border-radius:7px;font-size:16px}
+.bill-row .net{font-weight:bold;text-align:center;background:#edf7ef;padding:12px 4px;border-radius:7px;min-height:42px}
+.row-label{display:none}
+.actions{margin-top:14px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#eef1f3;text-align:left}
+td,th{padding:10px 8px;border-bottom:1px solid #e4e8eb}
+.empty{text-align:center;color:#667;padding:15px}
+.receipt{display:none}
 
-header{
-  background:linear-gradient(120deg,#d32f2f,#f57c00,#fbc02d);
-  color:#fff;
-  padding:20px 16px;
-  text-align:center;
-  box-shadow:0 4px 14px rgba(211,47,47,.25);
-}
-header h1{margin:0;font-size:26px;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.2)}
-header p{margin:4px 0 0;font-size:13px;opacity:.95}
-.sync-pill{
-  display:inline-block;
-  margin-top:8px;
-  padding:4px 12px;
-  border-radius:999px;
-  background:rgba(0,0,0,.25);
-  font-size:12px;
-  font-weight:600;
-}
-
-.nav-tabs{
-  display:flex;
-  justify-content:center;
-  gap:10px;
-  padding:14px 12px 0;
-  max-width:1100px;
-  margin:0 auto;
-}
-.tab-btn{
-  flex:1;
-  max-width:260px;
-  padding:12px 16px;
-  border:0;
-  border-radius:12px;
-  font-size:15px;
-  font-weight:700;
-  cursor:pointer;
-  background:#ffffff;
-  color:#334155;
-  box-shadow:0 2px 8px rgba(0,0,0,.08);
-  transition:.2s;
-}
-.tab-btn.active{
-  background:linear-gradient(135deg,#e53935,#ff7043);
-  color:#fff;
-  transform:translateY(-1px);
-}
-
-.container{max-width:1100px;margin:14px auto;padding:0 12px 24px}
-
-/* Colorful KPI Dashboard Strip */
-.kpi-grid{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:12px;
-  margin-bottom:16px;
-}
-.kpi{
-  border-radius:14px;
-  padding:15px;
-  color:#fff;
-  box-shadow:0 4px 12px rgba(0,0,0,.1);
-}
-.kpi.c1{background:linear-gradient(135deg,#1e88e5,#42a5f5)}
-.kpi.c2{background:linear-gradient(135deg,#00897b,#26a69a)}
-.kpi.c3{background:linear-gradient(135deg,#f4511e,#ff8a65)}
-.kpi.c4{background:linear-gradient(135deg,#6a1b9a,#ab47bc)}
-.kpi-label{font-size:12px;font-weight:700;text-transform:uppercase;opacity:.9}
-.kpi-val{font-size:22px;font-weight:800;margin-top:6px}
-
-.card{
-  background:#fff;
-  padding:18px;
-  border-radius:14px;
-  margin-bottom:16px;
-  box-shadow:0 4px 15px rgba(15,23,42,.06);
-  border-top:4px solid #ff7043;
-}
-.card.blue-top{border-top-color:#1e88e5}
-.card.green-top{border-top-color:#00897b}
-.card h3{margin:0 0 12px;color:#d32f2f;border-bottom:2px solid #ffe0db;padding-bottom:8px;font-size:17px}
-.card.blue-top h3{color:#1565c0;border-bottom-color:#dbeafe}
-.card.green-top h3{color:#00695c;border-bottom-color:#ccfbf1}
-
-.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-label{display:block;font-weight:700;font-size:12.5px;margin-bottom:5px;color:#334155}
-input,select{
-  width:100%;
-  padding:11px;
-  border:1px solid #cbd5e1;
-  border-radius:9px;
-  font-size:14px;
-  background:#fff;
-}
-input:focus,select:focus{outline:2px solid #ffccbc;border-color:#ff7043}
-
-button.btn{
-  padding:10px 15px;
-  border:0;
-  border-radius:9px;
-  font-weight:700;
-  font-size:13.5px;
-  cursor:pointer;
-  color:#fff;
-  margin:3px 2px;
-}
-.btn.red{background:linear-gradient(135deg,#e53935,#ff5722)}
-.btn.green{background:linear-gradient(135deg,#00897b,#2e7d32)}
-.btn.blue{background:linear-gradient(135deg,#1976d2,#42a5f5)}
-.btn.orange{background:linear-gradient(135deg,#f57c00,#ffb300)}
-.btn.del{background:#ffebee;color:#c62828;padding:6px 10px;font-size:12px}
-.btn.sm{padding:6px 10px;font-size:12px}
-
-.tablewrap{overflow-x:auto;margin-top:10px}
-table{width:100%;border-collapse:collapse}
-th{
-  background:linear-gradient(135deg,#e53935,#ff7043);
-  color:#fff;
-  padding:11px 8px;
-  font-size:13px;
-  text-align:center;
-}
-.blue-top th{background:linear-gradient(135deg,#1565c0,#1e88e5)}
-.green-top th{background:linear-gradient(135deg,#00695c,#00897b)}
-td{padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center}
-td input{padding:9px;min-width:85px}
-
-.bill-total-strip{
-  margin-top:14px;
-  background:linear-gradient(135deg,#fff3e0,#ffe0b2);
-  border:1px solid #ffcc80;
-  border-radius:12px;
-  padding:14px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:10px;
-}
-.grand-pill{
-  background:linear-gradient(135deg,#d32f2f,#f4511e);
-  color:#fff;
-  padding:10px 18px;
-  border-radius:10px;
-  font-size:20px;
-  font-weight:800;
-}
-
-.hide{display:none!important}
-
-/* Printable Receipt */
-#receipt{display:none}
-@media(max-width:760px){
-  .kpi-grid,.grid-4,.grid-3{grid-template-columns:1fr 1fr}
-  header h1{font-size:21px}
-}
-@media(max-width:480px){
-  .kpi-grid,.grid-4,.grid-3{grid-template-columns:1fr}
+@media(max-width:650px){
+header h1{font-size:19px}
+.layout{display:block}
+.sidebar{width:100%;display:flex;gap:8px;padding:9px}
+.tab-btn{margin:0;flex:1;text-align:center;padding:13px 7px;font-size:14px}
+main{padding:10px}
+.card{padding:12px}
+.grid{grid-template-columns:1fr 1fr}
+.bill-head{display:none}
+.bill-row{grid-template-columns:1fr 1fr;gap:8px;padding:12px 0}
+.bill-row .fieldbox:first-child{grid-column:1/-1}
+.row-label{display:block;font-size:11px;font-weight:bold;color:#52616b;margin-bottom:4px}
+.bill-row input{font-size:16px;padding:13px 9px}
+.bill-row .net{font-size:16px}
+.btn{padding:13px 12px}
+.table-wrap table{min-width:520px}
 }
 @media print{
-  body{background:#fff}
-  header,.nav-tabs,.no-print{display:none!important}
-  .container{margin:0;padding:0}
-  .card{box-shadow:none;border:0;padding:6px}
-  #receipt{display:block!important}
+body{background:white}
+header,.sidebar,.no-print{display:none!important}
+.layout,main{display:block;width:100%;padding:0}
+.panel{display:none!important}
+#billPanel{display:block!important}
+.receipt{display:block!important}
+.card{box-shadow:none}
 }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>🍗 CHICKEN SHOP BILLING</h1>
-  <p>Customer Management &amp; Smart Weight Receipt</p>
-  <div class="sync-pill" id="syncStatus">Firebase: Connecting...</div>
+<h1>🍗 CHICKEN SHOP BILLING</h1>
+<p>Simple Weight Bill</p>
+<div class="sync" id="syncStatus">Connecting...</div>
 </header>
 
-<div class="nav-tabs no-print">
-  <button type="button" class="tab-btn" id="btnTabCust">1. Customer Add</button>
-  <button type="button" class="tab-btn active" id="btnTabBill">2. Bill Create</button>
+<div class="layout">
+<nav class="sidebar no-print">
+<button class="tab-btn" id="btnCust">👤 Customer</button>
+<button class="tab-btn active" id="btnBill">🧾 Bill Create</button>
+</nav>
+
+<main>
+
+<section id="custPanel" class="panel">
+
+<div class="card">
+<h2>Customer Add</h2>
+
+<div class="grid">
+<div class="field">
+<label>Customer Name</label>
+<input id="cname" placeholder="Customer name">
 </div>
 
-<div class="container">
-
-  <!-- COLORFUL DASHBOARD KPIs -->
-  <div class="kpi-grid no-print">
-    <div class="kpi c1">
-      <div class="kpi-label">Total Customers</div>
-      <div class="kpi-val" id="kpiCustomers">0</div>
-    </div>
-    <div class="kpi c2">
-      <div class="kpi-label">Total Bills</div>
-      <div class="kpi-val" id="kpiBills">0</div>
-    </div>
-    <div class="kpi c3">
-      <div class="kpi-label">Total Chicken Sold</div>
-      <div class="kpi-val" id="kpiWeight">0.000 KG</div>
-    </div>
-    <div class="kpi c4">
-      <div class="kpi-label">Total Sales</div>
-      <div class="kpi-val" id="kpiSales">₹0.00</div>
-    </div>
-  </div>
-
-  <!-- TAB 1: CUSTOMER ADD -->
-  <section id="tabCust" class="hide no-print">
-    <div class="card blue-top">
-      <h3>👤 Customer Add</h3>
-      <div class="grid-3">
-        <div>
-          <label>Customer Name *</label>
-          <input id="cname" placeholder="കസ്റ്റമറുടെ പേര്">
-        </div>
-        <div>
-          <label>Phone Number</label>
-          <input id="cphone" type="tel" placeholder="മൊബൈൽ നമ്പർ">
-        </div>
-        <div>
-          <label>Default Box Weight (KG)</label>
-          <input id="cbox" type="number" min="0" step="0.001" value="0" placeholder="ഉദാ: 1.500">
-        </div>
-      </div>
-      <div style="margin-top:12px">
-        <button type="button" class="btn green" id="btnSaveCust">+ Save Customer</button>
-        <button type="button" class="btn orange" id="btnClearCust">Clear</button>
-      </div>
-    </div>
-
-    <div class="card green-top">
-      <h3>📋 Saved Customers</h3>
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Customer Name</th>
-              <th>Phone</th>
-              <th>Box Weight (KG)</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="customerList"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: BILL CREATE -->
-  <section id="tabBill">
-    <div class="card no-print">
-      <h3>🧾 Bill &amp; Customer Setup</h3>
-      <div class="grid-4">
-        <div>
-          <label>Select Customer</label>
-          <select id="customerSelect">
-            <option value="">-- Select Customer --</option>
-          </select>
-        </div>
-        <div>
-          <label>Box Weight to Deduct (KG)</label>
-          <input id="boxDeduct" type="number" min="0" step="0.001" value="0">
-        </div>
-        <div>
-          <label>Default Chicken Rate (₹/KG)</label>
-          <input id="defaultRate" type="number" min="0" step="0.01" placeholder="0.00">
-        </div>
-        <div>
-          <label>Bill Date</label>
-          <input id="billDate" type="date">
-        </div>
-      </div>
-    </div>
-
-    <!-- 4 COLUMNS BILL TABLE -->
-    <div class="card no-print">
-      <h3>⚖️ Bill Create</h3>
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Customer Name</th>
-              <th>Chicken Rate (₹)</th>
-              <th>Chicken &amp; Box Weight (KG)</th>
-              <th>Chicken Only Weight (KG)</th>
-            </tr>
-          </thead>
-          <tbody id="billRows"></tbody>
-        </table>
-      </div>
-
-      <div style="margin-top:10px">
-        <button type="button" class="btn blue" id="btnAddRow">+ Add Row</button>
-        <button type="button" class="btn green" id="btnSavePrint">💾 Save &amp; Print Receipt</button>
-        <button type="button" class="btn orange" id="btnNewBill">New Bill</button>
-      </div>
-
-      <div class="bill-total-strip">
-        <div>
-          <div><strong>Total Chicken Only Weight:</strong> <span id="totChickenWt">0.000</span> KG</div>
-          <div style="font-size:12px;color:#7c2d12;margin-top:3px">Chicken Only Weight = (Chicken &amp; Box Weight) − (Box Weight)</div>
-        </div>
-        <div class="grand-pill">Total: ₹<span id="totAmount">0.00</span></div>
-      </div>
-    </div>
-
-    <!-- PREVIOUS BILLS -->
-    <div class="card blue-top no-print">
-      <h3>📚 Saved Receipts</h3>
-      <input id="searchBill" placeholder="Search customer or receipt no..." style="margin-bottom:8px">
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Receipt No</th>
-              <th>Date</th>
-              <th>Customer</th>
-              <th>Chicken Only (KG)</th>
-              <th>Total (₹)</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="historyBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- PRINT RECEIPT SHEET -->
-    <div id="receipt">
-      <div class="card">
-        <div style="text-align:center;border-bottom:2px dashed #ccc;padding-bottom:10px;margin-bottom:10px">
-          <h2 style="margin:0;color:#d32f2f">🍗 MY CHICKEN SHOP</h2>
-          <p style="margin:4px 0 0;font-size:13px">CHICKEN WEIGHT &amp; CASH RECEIPT</p>
-        </div>
-        <p style="display:flex;justify-content:space-between;font-size:14px">
-          <span>Receipt No: <b id="rNo"></b></span>
-          <span>Date: <b id="rDate"></b></span>
-        </p>
-        <p style="font-size:14px">Customer: <b id="rCust"></b> | Box Weight: <b id="rBox"></b> KG</p>
-        <table>
-          <thead>
-            <tr>
-              <th>Customer Name</th>
-              <th>Chicken Rate</th>
-              <th>Chicken &amp; Box Wt</th>
-              <th>Chicken Only Wt</th>
-            </tr>
-          </thead>
-          <tbody id="rItems"></tbody>
-        </table>
-        <div style="margin-top:14px;text-align:right;font-size:16px">
-          <div>Total Chicken Weight: <b id="rTotWt"></b> KG</div>
-          <div style="font-size:20px;color:#d32f2f;margin-top:4px">Grand Total: <b id="rTotAmt"></b></div>
-        </div>
-        <hr style="margin:14px 0">
-        <p style="text-align:center;font-size:13px;margin:0">Thank You! Visit Again ❤️</p>
-      </div>
-    </div>
-  </section>
-
+<div class="field">
+<label>Phone Number</label>
+<input id="cphone" type="tel" placeholder="Phone number">
 </div>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {
-  getFirestore,
-  collection,
-  doc,
-  setDoc,
-  deleteDoc,
-  getDocs
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+<div class="field">
+<label>Default Box Weight (KG)</label>
+<input id="cbox" type="number" min="0" step="0.001" value="0">
+</div>
+</div>
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBOZjtLr_DbfZCHClayZSWRCxFxQqGWv-8",
-  authDomain: "kyhss-school-management.firebaseapp.com",
-  projectId: "kyhss-school-management",
-  storageBucket: "kyhss-school-management.firebasestorage.app",
-  messagingSenderId: "530939531666",
-  appId: "1:530939531666:web:5c5f9861df291e62cc314b",
-  measurementId: "G-PKJQ54F5K1"
-};
+<div class="actions">
+<button class="btn green" id="saveCust">Save Customer</button>
+<button class="btn grey" id="clearCust">Clear</button>
+</div>
+</div>
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+<div class="card">
+<h2>Saved Customers</h2>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Name</th>
+<th>Phone</th>
+<th>Box KG</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="customerList"></tbody>
+</table>
+</div>
+</div>
 
-const CUST_COL = "chicken_customers";
-const BILL_COL = "chicken_bills";
+</section>
 
-let customers = JSON.parse(localStorage.getItem("ch_customers") || "[]");
-let bills = JSON.parse(localStorage.getItem("ch_bills") || "[]");
-let rows = [{ customer: "", rate: "", gross: "" }];
-let cloudReady = false;
+<section id="billPanel" class="panel active">
 
-const $ = id => document.getElementById(id);
-const todayStr = new Date().toISOString().split("T")[0];
-$("billDate").value = todayStr;
+<div class="card no-print">
+<h2>Bill Details</h2>
 
-function esc(v){
-  return String(v ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
+<div class="grid">
+<div class="field">
+<label>Select Saved Customer</label>
+<select id="customerSelect">
+<option value="">Select customer</option>
+</select>
+</div>
+
+<div class="field">
+<label>Bill Date</label>
+<input type="date" id="billDate">
+</div>
+</div>
+</div>
+
+<div class="card no-print">
+<h2>Weight Details</h2>
+
+<div class="bill-head">
+<div>Customer Name</div>
+<div>Weight (KG)</div>
+<div>Box Weight (KG)</div>
+<div>Net Weight (KG)</div>
+</div>
+
+<div id="billRows"></div>
+
+<div class="actions">
+<button class="btn blue" id="addRow">+ Add Row</button>
+<button class="btn green" id="savePrint">Save &amp; Print</button>
+<button class="btn grey" id="newBill">New Bill</button>
+</div>
+</div>
+
+<div class="card no-print">
+<h2>Saved Bills</h2>
+
+<input id="searchBill" placeholder="Search customer / bill number"
+style="width:100%;padding:12px;border:1px solid #cbd5dc;border-radius:8px;font-size:15px;margin-bottom:10px">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Bill No</th>
+<th>Date</th>
+<th>Customer</th>
+<th>Net KG</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="historyBody"></tbody>
+</table>
+</div>
+</div>
+
+<div class="receipt" id="receipt">
+<h2 style="text-align:center">CHICKEN SHOP</h2>
+<p style="text-align:center">WEIGHT RECEIPT</p>
+
+<p>
+Bill No: <b id="rNo"></b>
+Date: <b id="rDate"></b>
+</p>
+
+<table>
+<thead>
+<tr>
+<th>Customer Name</th>
+<th>Weight KG</th>
+<th>Box Weight KG</th>
+<th>Net Weight KG</th>
+</tr>
+</thead>
+<tbody id="rItems"></tbody>
+</table>
+
+<h3 style="text-align:right">
+Total Net Weight:
+<span id="rTotal"></span> KG
+</h3>
+
+<p style="text-align:center">Thank You</p>
+</div>
+
+</section>
+</main>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const $=id=>document.getElementById(id);
+
+const CUST_COL='chicken_customers';
+const BILL_COL='chicken_bills';
+
+function read(key){
+try{
+return JSON.parse(localStorage.getItem(key)||'[]');
+}catch(e){
+return [];
+}
 }
 
-function makeDocId(prefix, str){
-  const clean = String(str || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
-  return (clean || (prefix + "_" + Date.now())).slice(0, 80);
+let customers=read('ch_customers');
+let bills=read('ch_bills');
+
+let rows=[{customer:'',weight:'',box:''}];
+let cloud=null;
+
+const today=new Date().toISOString().slice(0,10);
+$('billDate').value=today;
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+
+const docId=(prefix,value)=>
+String(value||prefix+'_'+Date.now())
+.trim().toLowerCase()
+.replace(/[^a-z0-9_-]/g,'_').slice(0,80);
+
+function persist(){
+localStorage.setItem('ch_customers',JSON.stringify(customers));
+localStorage.setItem('ch_bills',JSON.stringify(bills));
 }
 
-async function syncCustomerCloud(cust){
-  if(!cloudReady) return;
-  try{
-    await setDoc(doc(db, CUST_COL, makeDocId("cust", cust.phone || cust.name)), cust, { merge: true });
-  }catch(e){}
-}
-
-async function deleteCustomerCloud(cust){
-  if(!cloudReady) return;
-  try{
-    await deleteDoc(doc(db, CUST_COL, makeDocId("cust", cust.phone || cust.name)));
-  }catch(e){}
-}
-
-async function syncBillCloud(bill){
-  if(!cloudReady) return;
-  try{
-    await setDoc(doc(db, BILL_COL, makeDocId("bill", bill.id)), bill, { merge: true });
-  }catch(e){}
-}
-
-async function deleteBillCloud(id){
-  if(!cloudReady) return;
-  try{
-    await deleteDoc(doc(db, BILL_COL, makeDocId("bill", id)));
-  }catch(e){}
-}
-
-async function initFirebase(){
-  try{
-    await signInAnonymously(auth);
-    cloudReady = true;
-    $("syncStatus").textContent = "Firebase: Connected";
-
-    const [cSnap, bSnap] = await Promise.all([
-      getDocs(collection(db, CUST_COL)),
-      getDocs(collection(db, BILL_COL))
-    ]);
-
-    const cList = [];
-    cSnap.forEach(d => cList.push(d.data()));
-    if(cList.length){
-      customers = cList;
-      localStorage.setItem("ch_customers", JSON.stringify(customers));
-    }
-
-    const bList = [];
-    bSnap.forEach(d => bList.push(d.data()));
-    if(bList.length){
-      bList.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
-      bills = bList;
-      localStorage.setItem("ch_bills", JSON.stringify(bills));
-    }
-    renderAll();
-  }catch(e){
-    cloudReady = false;
-    $("syncStatus").textContent = "Firebase: Local Mode";
-  }
-}
-
-function switchTab(tab){
-  const isCust = tab === "cust";
-  $("tabCust").classList.toggle("hide", !isCust);
-  $("tabBill").classList.toggle("hide", isCust);
-  $("btnTabCust").classList.toggle("active", isCust);
-  $("btnTabBill").classList.toggle("active", !isCust);
-}
-
-function renderKPIs(){
-  const totWt = bills.reduce((s, b) => s + Number(b.totalChicken || 0), 0);
-  const totAmt = bills.reduce((s, b) => s + Number(b.totalAmount || 0), 0);
-  $("kpiCustomers").textContent = customers.length;
-  $("kpiBills").textContent = bills.length;
-  $("kpiWeight").textContent = totWt.toFixed(3) + " KG";
-  $("kpiSales").textContent = "₹" + totAmt.toFixed(2);
+function switchTab(which){
+const c=which==='cust';
+$('custPanel').classList.toggle('active',c);
+$('billPanel').classList.toggle('active',!c);
+$('btnCust').classList.toggle('active',c);
+$('btnBill').classList.toggle('active',!c);
 }
 
 function renderCustomers(){
-  $("customerList").innerHTML = customers.length
-    ? customers.map((c, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td><strong>${esc(c.name)}</strong></td>
-        <td>${esc(c.phone || "-")}</td>
-        <td>${Number(c.box || 0).toFixed(3)}</td>
-        <td><button type="button" class="btn del" data-del-cust="${i}">Delete</button></td>
-      </tr>`).join("")
-    : '<tr><td colspan="5">No customers added yet.</td></tr>';
 
-  const cur = $("customerSelect").value;
-  $("customerSelect").innerHTML = '<option value="">-- Select Customer --</option>' +
-    customers.map((c, i) => `<option value="${i}">${esc(c.name)}${c.phone ? " (" + esc(c.phone) + ")" : ""}</option>`).join("");
-  if(cur !== "" && customers[Number(cur)]) $("customerSelect").value = cur;
+$('customerList').innerHTML=customers.length?
+customers.map((c,i)=>`
+<tr>
+<td>${i+1}</td>
+<td><b>${esc(c.name)}</b></td>
+<td>${esc(c.phone||'-')}</td>
+<td>${Number(c.box||0).toFixed(3)}</td>
+<td>
+<button type="button" class="btn red" data-del-cust="${i}">Delete</button>
+</td>
+</tr>`).join('')
+:
+'<tr><td colspan="5" class="empty">No customers added</td></tr>';
+
+const cur=$('customerSelect').value;
+
+$('customerSelect').innerHTML=
+'<option value="">Select customer</option>'+
+customers.map((c,i)=>
+`<option value="${i}">${esc(c.name)}</option>`
+).join('');
+
+if(cur!==''&&customers[Number(cur)]){
+$('customerSelect').value=cur;
+}
 }
 
-function renderBillRows(){
-  const boxWt = Math.max(0, parseFloat($("boxDeduct").value) || 0);
-  let totalChicken = 0;
-  let totalAmount = 0;
+function net(r){
+return Math.max(0,
+(parseFloat(r.weight)||0)-(parseFloat(r.box)||0)
+);
+}
 
-  $("billRows").innerHTML = rows.map((r, i) => {
-    const rate = Math.max(0, parseFloat(r.rate) || 0);
-    const gross = parseFloat(r.gross);
-    const hasGross = r.gross !== "" && !isNaN(gross);
-    const chickenOnly = hasGross ? Math.max(0, gross - boxWt) : 0;
-    const lineAmt = chickenOnly * rate;
+function renderRows(){
 
-    if(hasGross) totalChicken += chickenOnly;
-    totalAmount += lineAmt;
+$('billRows').innerHTML=rows.map((r,i)=>`
+<div class="bill-row">
 
-    return `
-      <tr>
-        <td><input type="text" data-row="${i}" data-field="customer" value="${esc(r.customer)}" placeholder="Customer Name"></td>
-        <td><input type="number" step="0.01" min="0" data-row="${i}" data-field="rate" value="${esc(r.rate)}" placeholder="Rate ₹"></td>
-        <td><input type="number" step="0.001" min="0" data-row="${i}" data-field="gross" value="${esc(r.gross)}" placeholder="Chicken + Box"></td>
-        <td>
-          <strong>${hasGross ? chickenOnly.toFixed(3) : "0.000"} KG</strong>
-          <div style="font-size:12px;color:#00897b;font-weight:700">₹${lineAmt.toFixed(2)}</div>
-        </td>
-      </tr>`;
-  }).join("");
+<div class="fieldbox">
+<span class="row-label">Customer Name</span>
+<input data-i="${i}" data-f="customer"
+value="${esc(r.customer)}" placeholder="Customer name">
+</div>
 
-  $("totChickenWt").textContent = totalChicken.toFixed(3);
-  $("totAmount").textContent = totalAmount.toFixed(2);
+<div class="fieldbox">
+<span class="row-label">Weight (KG)</span>
+<input type="number" min="0" step="0.001"
+data-i="${i}" data-f="weight"
+value="${esc(r.weight)}" placeholder="0.000">
+</div>
+
+<div class="fieldbox">
+<span class="row-label">Box Weight (KG)</span>
+<input type="number" min="0" step="0.001"
+data-i="${i}" data-f="box"
+value="${esc(r.box)}" placeholder="0.000">
+</div>
+
+<div class="fieldbox">
+<span class="row-label">Net Weight (KG)</span>
+<div class="net" id="net-${i}">
+${net(r).toFixed(3)}
+</div>
+</div>
+
+</div>
+`).join('');
 }
 
 function renderHistory(){
-  const q = ($("searchBill").value || "").toLowerCase();
-  const filtered = bills.filter(b =>
-    String(b.id || "").toLowerCase().includes(q) ||
-    String(b.customer || "").toLowerCase().includes(q)
-  );
 
-  $("historyBody").innerHTML = filtered.length
-    ? filtered.map(b => `
-      <tr>
-        <td><strong>${esc(b.id)}</strong></td>
-        <td>${esc(b.date)}</td>
-        <td>${esc(b.customer)}</td>
-        <td>${Number(b.totalChicken || 0).toFixed(3)} KG</td>
-        <td><strong>₹${Number(b.totalAmount || 0).toFixed(2)}</strong></td>
-        <td>
-          <button type="button" class="btn green sm" data-print-id="${esc(b.id)}">Print</button>
-          <button type="button" class="btn del" data-del-id="${esc(b.id)}">Del</button>
-        </td>
-      </tr>`).join("")
-    : '<tr><td colspan="6">No saved receipts.</td></tr>';
-}
+const q=$('searchBill').value.toLowerCase();
 
-function fillAndPrintReceipt(b){
-  $("rNo").textContent = b.id;
-  $("rDate").textContent = b.date;
-  $("rCust").textContent = b.customer;
-  $("rBox").textContent = Number(b.boxWt || 0).toFixed(3);
-  $("rItems").innerHTML = (b.items || []).map(it => `
-    <tr>
-      <td>${esc(it.customer)}</td>
-      <td>₹${Number(it.rate || 0).toFixed(2)}</td>
-      <td>${Number(it.gross || 0).toFixed(3)} KG</td>
-      <td><b>${Number(it.chickenOnly || 0).toFixed(3)} KG</b> (₹${Number(it.amount || 0).toFixed(2)})</td>
-    </tr>`).join("");
-  $("rTotWt").textContent = Number(b.totalChicken || 0).toFixed(3);
-  $("rTotAmt").textContent = "₹" + Number(b.totalAmount || 0).toFixed(2);
-  window.print();
+const list=bills.filter(b=>
+String(b.id||'').toLowerCase().includes(q)||
+String(b.customer||'').toLowerCase().includes(q)
+);
+
+$('historyBody').innerHTML=list.length?
+list.map(b=>`
+<tr>
+<td>${esc(b.id)}</td>
+<td>${esc(b.date)}</td>
+<td>${esc(b.customer)}</td>
+<td>${Number(b.totalNet??b.totalChicken??0).toFixed(3)}</td>
+<td>
+<button type="button" class="btn green" data-print="${esc(b.id)}">Print</button>
+<button type="button" class="btn red" data-delete="${esc(b.id)}">Delete</button>
+</td>
+</tr>
+`).join('')
+:
+'<tr><td colspan="5" class="empty">No saved bills</td></tr>';
 }
 
 function renderAll(){
-  renderKPIs();
-  renderCustomers();
-  renderBillRows();
-  renderHistory();
+renderCustomers();
+renderRows();
+renderHistory();
 }
 
-// Event Listeners
-$("btnTabCust").addEventListener("click", () => switchTab("cust"));
-$("btnTabBill").addEventListener("click", () => switchTab("bill"));
+function printBill(b){
 
-$("btnSaveCust").addEventListener("click", async () => {
-  const name = $("cname").value.trim();
-  const phone = $("cphone").value.trim();
-  const box = Math.max(0, parseFloat($("cbox").value) || 0);
-  if(!name){ alert("Enter customer name"); return; }
+$('rNo').textContent=b.id;
+$('rDate').textContent=b.date;
 
-  const cust = { name, phone, box };
-  const idx = customers.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
-  if(idx >= 0) customers[idx] = cust; else customers.push(cust);
+$('rItems').innerHTML=(b.items||[]).map(x=>`
+<tr>
+<td>${esc(x.customer)}</td>
+<td>${Number(x.weight??x.gross??0).toFixed(3)}</td>
+<td>${Number(x.box??b.boxWt??0).toFixed(3)}</td>
+<td>${Number(x.net??x.chickenOnly??0).toFixed(3)}</td>
+</tr>
+`).join('');
 
-  localStorage.setItem("ch_customers", JSON.stringify(customers));
-  await syncCustomerCloud(cust);
+$('rTotal').textContent=
+Number(b.totalNet??b.totalChicken??0).toFixed(3);
 
-  $("cname").value = "";
-  $("cphone").value = "";
-  $("cbox").value = "0";
-  renderAll();
-  alert("Customer saved!");
+window.print();
+}
+
+async function cloudSave(collectionName,id,data){
+if(!cloud)return;
+
+try{
+await cloud.setDoc(
+cloud.doc(cloud.db,collectionName,id),
+data,{merge:true}
+);
+}catch(e){
+console.warn('Cloud save failed',e);
+}
+}
+
+async function cloudDelete(collectionName,id){
+if(!cloud)return;
+
+try{
+await cloud.deleteDoc(
+cloud.doc(cloud.db,collectionName,id)
+);
+}catch(e){
+console.warn('Cloud delete failed',e);
+}
+}
+
+// TAB BUTTONS
+
+$('btnCust').addEventListener('click',()=>{
+switchTab('cust');
 });
 
-$("btnClearCust").addEventListener("click", () => {
-  $("cname").value = "";
-  $("cphone").value = "";
-  $("cbox").value = "0";
+$('btnBill').addEventListener('click',()=>{
+switchTab('bill');
 });
 
-$("customerList").addEventListener("click", async e => {
-  const btn = e.target.closest("[data-del-cust]");
-  if(!btn) return;
-  const idx = Number(btn.getAttribute("data-del-cust"));
-  const removed = customers[idx];
-  if(!removed || !confirm(`Delete ${removed.name}?`)) return;
-  customers.splice(idx, 1);
-  localStorage.setItem("ch_customers", JSON.stringify(customers));
-  await deleteCustomerCloud(removed);
-  renderAll();
+// SAVE CUSTOMER
+
+$('saveCust').addEventListener('click',async()=>{
+
+const name=$('cname').value.trim();
+
+if(!name){
+alert('Please enter customer name');
+$('cname').focus();
+return;
+}
+
+const c={
+name:name,
+phone:$('cphone').value.trim(),
+box:Math.max(0,parseFloat($('cbox').value)||0)
+};
+
+const i=customers.findIndex(x=>
+String(x.name||'').toLowerCase()===name.toLowerCase()
+);
+
+if(i>=0){
+customers[i]=c;
+}else{
+customers.push(c);
+}
+
+persist();
+renderCustomers();
+
+await cloudSave(
+CUST_COL,
+docId('cust',c.phone||c.name),
+c
+);
+
+$('cname').value='';
+$('cphone').value='';
+$('cbox').value='0';
+
+alert('Customer saved successfully');
 });
 
-$("customerSelect").addEventListener("change", e => {
-  const val = e.target.value;
-  if(val === "") return;
-  const c = customers[Number(val)];
-  if(!c) return;
-  $("boxDeduct").value = c.box || 0;
-  const defRate = $("defaultRate").value;
-  if(rows.length === 1 && !rows[0].customer && !rows[0].gross){
-    rows[0].customer = c.name;
-    if(defRate) rows[0].rate = defRate;
-  } else {
-    rows.push({ customer: c.name, rate: defRate || "", gross: "" });
-  }
-  renderBillRows();
+// CLEAR CUSTOMER
+
+$('clearCust').addEventListener('click',()=>{
+$('cname').value='';
+$('cphone').value='';
+$('cbox').value='0';
 });
 
-$("boxDeduct").addEventListener("input", renderBillRows);
+// DELETE CUSTOMER
 
-$("defaultRate").addEventListener("input", e => {
-  const r = e.target.value;
-  rows.forEach(row => { if(!row.rate) row.rate = r; });
-  renderBillRows();
+$('customerList').addEventListener('click',async e=>{
+
+const b=e.target.closest('[data-del-cust]');
+if(!b)return;
+
+const i=Number(b.dataset.delCust);
+const c=customers[i];
+
+if(!c||!confirm('Delete '+c.name+'?'))return;
+
+customers.splice(i,1);
+persist();
+renderCustomers();
+
+await cloudDelete(
+CUST_COL,
+docId('cust',c.phone||c.name)
+);
 });
 
-$("btnAddRow").addEventListener("click", () => {
-  const lastCust = rows.length ? rows[rows.length - 1].customer : "";
-  const defRate = $("defaultRate").value || (rows.length ? rows[rows.length - 1].rate : "");
-  rows.push({ customer: lastCust, rate: defRate, gross: "" });
-  renderBillRows();
+// SELECT CUSTOMER
+
+$('customerSelect').addEventListener('change',e=>{
+
+if(e.target.value==='')return;
+
+const c=customers[Number(e.target.value)];
+if(!c)return;
+
+if(rows.length===1&&!rows[0].customer&&!rows[0].weight){
+
+rows[0].customer=c.name;
+rows[0].box=String(c.box||0);
+
+}else{
+
+rows.push({
+customer:c.name,
+weight:'',
+box:String(c.box||0)
 });
 
-$("btnNewBill").addEventListener("click", () => {
-  rows = [{ customer: "", rate: $("defaultRate").value || "", gross: "" }];
-  $("customerSelect").value = "";
-  renderBillRows();
+}
+
+renderRows();
 });
 
-$("billRows").addEventListener("input", e => {
-  const inp = e.target.closest("[data-row]");
-  if(!inp) return;
-  const idx = Number(inp.getAttribute("data-row"));
-  const field = inp.getAttribute("data-field");
-  if(!rows[idx]) return;
-  rows[idx][field] = inp.value;
-  renderBillRows();
+// ADD ROW
+
+$('addRow').addEventListener('click',()=>{
+rows.push({
+customer:'',
+weight:'',
+box:''
+});
+renderRows();
 });
 
-$("btnSavePrint").addEventListener("click", async () => {
-  const boxWt = Math.max(0, parseFloat($("boxDeduct").value) || 0);
-  const items = rows
-    .filter(r => r.gross !== "" && !isNaN(parseFloat(r.gross)))
-    .map(r => {
-      const gross = Math.max(0, parseFloat(r.gross) || 0);
-      const rate = Math.max(0, parseFloat(r.rate) || 0);
-      const chickenOnly = Math.max(0, gross - boxWt);
-      return {
-        customer: r.customer.trim() || "Walk-in",
-        rate,
-        gross,
-        chickenOnly,
-        amount: chickenOnly * rate
-      };
-    });
+// NEW BILL
 
-  if(!items.length){
-    alert("Enter Chicken & Box Weight");
-    return;
-  }
-
-  const totalChicken = items.reduce((s, x) => s + x.chickenOnly, 0);
-  const totalAmount = items.reduce((s, x) => s + x.amount, 0);
-  const bill = {
-    id: "CHK-" + Date.now().toString().slice(-6),
-    date: $("billDate").value || todayStr,
-    customer: items[0].customer,
-    boxWt,
-    items,
-    totalChicken,
-    totalAmount
-  };
-
-  bills.unshift(bill);
-  localStorage.setItem("ch_bills", JSON.stringify(bills));
-  await syncBillCloud(bill);
-  renderAll();
-  fillAndPrintReceipt(bill);
+$('newBill').addEventListener('click',()=>{
+rows=[{customer:'',weight:'',box:''}];
+$('customerSelect').value='';
+renderRows();
 });
 
-$("searchBill").addEventListener("input", renderHistory);
+// AUTOMATIC NET WEIGHT
 
-$("historyBody").addEventListener("click", async e => {
-  const pBtn = e.target.closest("[data-print-id]");
-  if(pBtn){
-    const b = bills.find(x => x.id === pBtn.getAttribute("data-print-id"));
-    if(b) fillAndPrintReceipt(b);
-    return;
-  }
-  const dBtn = e.target.closest("[data-del-id]");
-  if(dBtn){
-    const id = dBtn.getAttribute("data-del-id");
-    if(!confirm(`Delete receipt ${id}?`)) return;
-    bills = bills.filter(x => x.id !== id);
-    localStorage.setItem("ch_bills", JSON.stringify(bills));
-    await deleteBillCloud(id);
-    renderAll();
-  }
+$('billRows').addEventListener('input',e=>{
+
+const el=e.target.closest('[data-i]');
+if(!el)return;
+
+const i=Number(el.dataset.i);
+if(!rows[i])return;
+
+rows[i][el.dataset.f]=el.value;
+
+$('net-'+i).textContent=
+net(rows[i]).toFixed(3);
+
 });
+
+// SAVE AND PRINT BILL
+
+$('savePrint').addEventListener('click',async()=>{
+
+const items=rows
+.filter(r=>r.customer.trim()||r.weight!==''||r.box!=='')
+.map(r=>({
+
+customer:r.customer.trim()||'Walk-in',
+
+weight:Math.max(0,parseFloat(r.weight)||0),
+
+box:Math.max(0,parseFloat(r.box)||0),
+
+net:net(r)
+
+}));
+
+if(!items.length||!items.some(x=>x.weight>0)){
+alert('Please enter weight');
+return;
+}
+
+const totalNet=items.reduce((s,x)=>s+x.net,0);
+
+const b={
+
+id:'BILL-'+Date.now().toString().slice(-7),
+
+date:$('billDate').value||today,
+
+customer:items[0].customer,
+
+items,
+
+totalNet
+
+};
+
+bills.unshift(b);
+
+persist();
+renderAll();
+
+await cloudSave(
+BILL_COL,
+docId('bill',b.id),
+b
+);
+
+printBill(b);
+
+});
+
+// SEARCH BILLS
+
+$('searchBill').addEventListener('input',renderHistory);
+
+// PRINT AND DELETE OLD BILLS
+
+$('historyBody').addEventListener('click',async e=>{
+
+const p=e.target.closest('[data-print]');
+
+if(p){
+const b=bills.find(x=>x.id===p.dataset.print);
+if(b)printBill(b);
+return;
+}
+
+const d=e.target.closest('[data-delete]');
+
+if(d){
+
+const id=d.dataset.delete;
+
+if(!confirm('Delete bill '+id+'?'))return;
+
+bills=bills.filter(x=>x.id!==id);
+
+persist();
+renderHistory();
+
+await cloudDelete(
+BILL_COL,
+docId('bill',id)
+);
+
+}
+
+});
+
+// START
 
 renderAll();
-initFirebase();
+
+// FIREBASE OPTIONAL CONNECTION
+
+(async()=>{
+
+try{
+
+const appMod=await import(
+'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'
+);
+
+const authMod=await import(
+'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'
+);
+
+const dbMod=await import(
+'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'
+);
+
+const cfg={
+
+apiKey:'AIzaSyBOZjtLr_DbfZCHClayZSWRCxFxQqGWv-8',
+
+authDomain:'kyhss-school-management.firebaseapp.com',
+
+projectId:'kyhss-school-management',
+
+storageBucket:'kyhss-school-management.firebasestorage.app',
+
+messagingSenderId:'530939531666',
+
+appId:'1:530939531666:web:5c5f9861df291e62cc314b'
+
+};
+
+const app=appMod.initializeApp(cfg);
+
+const auth=authMod.getAuth(app);
+
+const db=dbMod.getFirestore(app);
+
+await authMod.signInAnonymously(auth);
+
+cloud={
+db,
+setDoc:dbMod.setDoc,
+doc:dbMod.doc,
+deleteDoc:dbMod.deleteDoc
+};
+
+$('syncStatus').textContent='Cloud connected';
+
+const [cs,bs]=await Promise.all([
+
+dbMod.getDocs(dbMod.collection(db,CUST_COL)),
+
+dbMod.getDocs(dbMod.collection(db,BILL_COL))
+
+]);
+
+const cl=cs.docs.map(d=>d.data());
+
+const bl=bs.docs.map(d=>d.data());
+
+if(cl.length){
+customers=cl;
+localStorage.setItem(
+'ch_customers',
+JSON.stringify(customers)
+);
+}
+
+if(bl.length){
+bills=bl.sort((a,b)=>
+String(b.id||'').localeCompare(String(a.id||''))
+);
+
+localStorage.setItem(
+'ch_bills',
+JSON.stringify(bills)
+);
+}
+
+renderAll();
+
+}catch(e){
+
+$('syncStatus').textContent='Saved on this device';
+
+console.warn('Firebase unavailable; local mode active.',e);
+
+}
+
+})();
+
+})();
 </script>
+
 </body>
 </html>
