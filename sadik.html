@@ -1,5 +1,4 @@
- 
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -10,6 +9,7 @@
 body{margin:0;font-family:Arial;background:#eef2f7;color:#263238}
 header{background:linear-gradient(120deg,#e53935,#ff7043);color:white;text-align:center;padding:25px}
 header h1{margin:0;font-size:30px}
+.sync-badge{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.22);font-size:12px}
 .container{max-width:1100px;margin:20px auto;padding:12px}
 .card{background:white;padding:20px;border-radius:14px;margin-bottom:18px;box-shadow:0 4px 15px #00000012}
 h3{color:#e53935;border-bottom:2px solid #ffe0db;padding-bottom:10px}
@@ -58,6 +58,7 @@ td input{padding:9px;min-width:75px}
 <header>
 <h1>🍗 CHICKEN SHOP BILLING</h1>
 <p>Smart Chicken Weight & Billing System</p>
+<div class="sync-badge" id="syncStatus">Firebase: Connecting...</div>
 </header>
 
 <div class="container">
@@ -220,212 +221,335 @@ td input{padding:9px;min-width:75px}
 
 </div>
 
-<script>
-let customers=JSON.parse(localStorage.getItem("ch_customers")||"[]");
-let bills=JSON.parse(localStorage.getItem("ch_bills")||"[]");
-let editing=false;
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  deleteDoc,
+  getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-function money(n){return "₹"+Number(n||0).toFixed(2)}
-function kg(n){return Number(n||0).toFixed(3)+" KG"}
+const firebaseConfig = {
+  apiKey: "AIzaSyBOZjtLr_DbfZCHClayZSWRCxFxQqGWv-8",
+  authDomain: "kyhss-school-management.firebaseapp.com",
+  projectId: "kyhss-school-management",
+  storageBucket: "kyhss-school-management.firebasestorage.app",
+  messagingSenderId: "530939531666",
+  appId: "1:530939531666:web:5c5f9861df291e62cc314b",
+  measurementId: "G-PKJQ54F5K1"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const CUST_COL = "chicken_customers";
+const BILL_COL = "chicken_bills";
+
+let customers = JSON.parse(localStorage.getItem("ch_customers") || "[]");
+let bills = JSON.parse(localStorage.getItem("ch_bills") || "[]");
+let editing = false;
+let cloudReady = false;
+
+function $(id){ return document.getElementById(id); }
+function money(n){ return "₹" + Number(n || 0).toFixed(2); }
+function kg(n){ return Number(n || 0).toFixed(3) + " KG"; }
 function today(){
-let d=new Date();
-return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  let d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
-function nextNo(){return "CHK-"+Date.now().toString().slice(-9)}
+function nextNo(){ return "CHK-" + Date.now().toString().slice(-9); }
 
-function addItem(name="",chicken=0,box=0,rate=0){
-let tr=document.createElement("tr");
-tr.innerHTML=`
-<td><input class="itemname" placeholder="Chicken" value="${name}"></td>
-<td><input class="chicken" type="number" min="0" step="0.001" value="${chicken}"></td>
-<td><input class="boxweight" type="number" min="0" step="0.001" value="${box}"></td>
-<td class="netweight">0.000</td>
-<td><input class="rate" type="number" min="0" step="0.01" value="${rate}"></td>
-<td class="amount">0.00</td>
-<td><button class="delete" onclick="this.closest('tr').remove();calculate()">✖</button></td>`;
-$("items").appendChild(tr);
-tr.querySelectorAll("input").forEach(i=>i.addEventListener("input",calculate));
-calculate();
-}
-function $(id){return document.getElementById(id)}
-
-function calculate(){
-let gross=0,boxes=0,net=0,total=0;
-document.querySelectorAll("#items tr").forEach(tr=>{
-let g=Math.max(0,+tr.querySelector(".chicken").value||0);
-let b=Math.max(0,+tr.querySelector(".boxweight").value||0);
-let r=Math.max(0,+tr.querySelector(".rate").value||0);
-let n=Math.max(0,g-b);
-let amount=n*r;
-tr.querySelector(".netweight").textContent=n.toFixed(3);
-tr.querySelector(".amount").textContent=amount.toFixed(2);
-gross+=g;boxes+=b;net+=n;total+=amount;
-});
-let discount=Math.max(0,+$("discount").value||0);
-let payable=Math.max(0,total-discount);
-let paid=Math.max(0,+$("paid").value||0);
-let balance=payable-paid;
-$("gross").textContent=kg(gross);
-$("box").textContent=kg(boxes);
-$("net").textContent=kg(net);
-$("grand").textContent=money(total);
-$("billtotal").textContent=money(total);
-$("discountshow").textContent=money(discount);
-$("payable").textContent=money(payable);
-$("paidshow").textContent=money(paid);
-$("balance").textContent=money(balance);
-$("status").textContent=balance<=0?"PAID":paid>0?"PARTIAL":"UNPAID";
-return {gross,boxes,net,total,discount,payable,paid,balance};
+function setSyncStatus(text){
+  const el = $("syncStatus");
+  if(el) el.textContent = text;
 }
 
-function addCustomer(){
-let name=$("cname").value.trim(),phone=$("cphone").value.trim();
-if(!name){alert("Enter customer name");return}
-let c={name,phone};
-let old=customers.findIndex(x=>x.phone===phone && phone);
-if(old>=0)customers[old]=c;else customers.push(c);
-localStorage.setItem("ch_customers",JSON.stringify(customers));
-updateCustomers();
-alert("Customer saved!");
+function makeDocId(prefix, str){
+  const clean = String(str || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+  return (clean || (prefix + "_" + Date.now())).slice(0, 80);
 }
+
+async function syncCustomerCloud(cust){
+  if(!cloudReady) return;
+  try{
+    const docId = makeDocId("cust", cust.phone || cust.name);
+    await setDoc(doc(db, CUST_COL, docId), cust, { merge: true });
+  }catch(e){}
+}
+
+async function deleteCustomerCloud(cust){
+  if(!cloudReady) return;
+  try{
+    const docId = makeDocId("cust", cust.phone || cust.name);
+    await deleteDoc(doc(db, CUST_COL, docId));
+  }catch(e){}
+}
+
+async function syncBillCloud(bill){
+  if(!cloudReady) return;
+  try{
+    const docId = makeDocId("bill", bill.id);
+    await setDoc(doc(db, BILL_COL, docId), bill, { merge: true });
+  }catch(e){}
+}
+
+async function deleteBillCloud(billId){
+  if(!cloudReady) return;
+  try{
+    const docId = makeDocId("bill", billId);
+    await deleteDoc(doc(db, BILL_COL, docId));
+  }catch(e){}
+}
+
+async function initFirebaseData(){
+  try{
+    await signInAnonymously(auth);
+    cloudReady = true;
+    setSyncStatus("Firebase: Connected");
+
+    const [cSnap, bSnap] = await Promise.all([
+      getDocs(collection(db, CUST_COL)),
+      getDocs(collection(db, BILL_COL))
+    ]);
+
+    const cloudCust = [];
+    cSnap.forEach(d => cloudCust.push(d.data()));
+    if(cloudCust.length){
+      customers = cloudCust;
+      localStorage.setItem("ch_customers", JSON.stringify(customers));
+      updateCustomers();
+    }
+
+    const cloudBills = [];
+    bSnap.forEach(d => cloudBills.push(d.data()));
+    if(cloudBills.length){
+      cloudBills.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+      bills = cloudBills;
+      localStorage.setItem("ch_bills", JSON.stringify(bills));
+      showBills();
+    }
+  }catch(e){
+    cloudReady = false;
+    setSyncStatus("Firebase: Local Mode");
+  }
+}
+
+window.addItem = function(name="", chicken=0, box=0, rate=0){
+  let tr = document.createElement("tr");
+  tr.innerHTML = `
+  <td><input class="itemname" placeholder="Chicken" value="${name}"></td>
+  <td><input class="chicken" type="number" min="0" step="0.001" value="${chicken}"></td>
+  <td><input class="boxweight" type="number" min="0" step="0.001" value="${box}"></td>
+  <td class="netweight">0.000</td>
+  <td><input class="rate" type="number" min="0" step="0.01" value="${rate}"></td>
+  <td class="amount">0.00</td>
+  <td><button class="delete" onclick="this.closest('tr').remove();calculate()">✖</button></td>`;
+  $("items").appendChild(tr);
+  tr.querySelectorAll("input").forEach(i => i.addEventListener("input", calculate));
+  calculate();
+};
+
+window.calculate = function(){
+  let gross=0, boxes=0, net=0, total=0;
+  document.querySelectorAll("#items tr").forEach(tr => {
+    let g = Math.max(0, +tr.querySelector(".chicken").value || 0);
+    let b = Math.max(0, +tr.querySelector(".boxweight").value || 0);
+    let r = Math.max(0, +tr.querySelector(".rate").value || 0);
+    let n = Math.max(0, g - b);
+    let amount = n * r;
+    tr.querySelector(".netweight").textContent = n.toFixed(3);
+    tr.querySelector(".amount").textContent = amount.toFixed(2);
+    gross += g; boxes += b; net += n; total += amount;
+  });
+  let discount = Math.max(0, +$("discount").value || 0);
+  let payable = Math.max(0, total - discount);
+  let paid = Math.max(0, +$("paid").value || 0);
+  let balance = payable - paid;
+  $("gross").textContent = kg(gross);
+  $("box").textContent = kg(boxes);
+  $("net").textContent = kg(net);
+  $("grand").textContent = money(total);
+  $("billtotal").textContent = money(total);
+  $("discountshow").textContent = money(discount);
+  $("payable").textContent = money(payable);
+  $("paidshow").textContent = money(paid);
+  $("balance").textContent = money(balance);
+  $("status").textContent = balance <= 0 ? "PAID" : paid > 0 ? "PARTIAL" : "UNPAID";
+  return { gross, boxes, net, total, discount, payable, paid, balance };
+};
+
+window.addCustomer = async function(){
+  let name = $("cname").value.trim(), phone = $("cphone").value.trim();
+  if(!name){ alert("Enter customer name"); return; }
+  let c = { name, phone };
+  let old = customers.findIndex(x => x.phone === phone && phone);
+  if(old >= 0) customers[old] = c; else customers.push(c);
+  localStorage.setItem("ch_customers", JSON.stringify(customers));
+  await syncCustomerCloud(c);
+  updateCustomers();
+  alert("Customer saved!");
+};
+
 function updateCustomers(){
-$("customer").innerHTML='<option value="">New Customer / Walk-in</option>';
-customers.forEach((c,i)=>{
-let o=document.createElement("option");
-o.value=i;o.textContent=c.name+" "+c.phone;
-$("customer").appendChild(o);
-});
-$("customerList").innerHTML="";
-customers.forEach((c,i)=>{
-let tr=document.createElement("tr");
-[c.name,c.phone].forEach(v=>{
-let td=document.createElement("td");td.textContent=v;tr.appendChild(td);
-});
-let td=document.createElement("td");
-let btn=document.createElement("button");btn.className="delete";btn.textContent="Delete";
-btn.onclick=()=>{
-if(confirm("Delete customer?")){
-customers.splice(i,1);
-localStorage.setItem("ch_customers",JSON.stringify(customers));
-updateCustomers();
+  $("customer").innerHTML = '<option value="">New Customer / Walk-in</option>';
+  customers.forEach((c, i) => {
+    let o = document.createElement("option");
+    o.value = i; o.textContent = c.name + " " + c.phone;
+    $("customer").appendChild(o);
+  });
+  $("customerList").innerHTML = "";
+  customers.forEach((c, i) => {
+    let tr = document.createElement("tr");
+    [c.name, c.phone].forEach(v => {
+      let td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    });
+    let td = document.createElement("td");
+    let btn = document.createElement("button"); btn.className = "delete"; btn.textContent = "Delete";
+    btn.onclick = async () => {
+      if(confirm("Delete customer?")){
+        const removed = customers[i];
+        customers.splice(i, 1);
+        localStorage.setItem("ch_customers", JSON.stringify(customers));
+        await deleteCustomerCloud(removed);
+        updateCustomers();
+      }
+    };
+    td.appendChild(btn); tr.appendChild(td); $("customerList").appendChild(tr);
+  });
 }
+
+window.selectCustomer = function(){
+  let i = $("customer").value;
+  if(i === "") return;
+  $("cname").value = customers[i].name;
+  $("cphone").value = customers[i].phone;
 };
-td.appendChild(btn);tr.appendChild(td);$("customerList").appendChild(tr);
-});
-}
-function selectCustomer(){
-let i=$("customer").value;
-if(i==="")return;
-$("cname").value=customers[i].name;
-$("cphone").value=customers[i].phone;
-}
+
 function getData(){
-let c=calculate();
-return {
-id:$("billno").value,date:$("date").value,
-shop:$("shop").value,address:$("address").value,phone:$("phone").value,
-customer:$("cname").value,cphone:$("cphone").value,
-items:[...document.querySelectorAll("#items tr")].map(tr=>({
-name:tr.querySelector(".itemname").value,
-chicken:+tr.querySelector(".chicken").value||0,
-box:+tr.querySelector(".boxweight").value||0,
-rate:+tr.querySelector(".rate").value||0
-})),
-...c,mode:$("mode").value,remarks:$("remarks").value
+  let c = calculate();
+  return {
+    id: $("billno").value, date: $("date").value,
+    shop: $("shop").value, address: $("address").value, phone: $("phone").value,
+    customer: $("cname").value, cphone: $("cphone").value,
+    items: [...document.querySelectorAll("#items tr")].map(tr => ({
+      name: tr.querySelector(".itemname").value,
+      chicken: +tr.querySelector(".chicken").value || 0,
+      box: +tr.querySelector(".boxweight").value || 0,
+      rate: +tr.querySelector(".rate").value || 0
+    })),
+    ...c, mode: $("mode").value, remarks: $("remarks").value
+  };
+}
+
+window.saveBill = async function(){
+  let b = getData();
+  if(!b.customer.trim()){ alert("Enter customer name"); return; }
+  if(!b.items.length || !b.items.some(i => i.name.trim() && i.chicken > 0)){
+    alert("Add chicken item and weight"); return;
+  }
+  if(b.items.some(i => i.box > i.chicken)){
+    alert("Box weight cannot exceed chicken weight"); return;
+  }
+  if(b.paid > b.payable){ alert("Paid amount cannot exceed payable amount"); return; }
+  let index = bills.findIndex(x => x.id === b.id);
+  if(index >= 0) bills[index] = b; else bills.unshift(b);
+  try{ localStorage.setItem("ch_bills", JSON.stringify(bills)); }
+  catch(e){ alert("Storage full. Cannot save bill."); return; }
+  await syncBillCloud(b);
+  editing = true; showBills(); alert("Bill saved successfully!");
 };
-}
-function saveBill(){
-let b=getData();
-if(!b.customer.trim()){alert("Enter customer name");return}
-if(!b.items.length||!b.items.some(i=>i.name.trim()&&i.chicken>0)){
-alert("Add chicken item and weight");return}
-if(b.items.some(i=>i.box>i.chicken)){
-alert("Box weight cannot exceed chicken weight");return}
-if(b.paid>b.payable){alert("Paid amount cannot exceed payable amount");return}
-let index=bills.findIndex(x=>x.id===b.id);
-if(index>=0)bills[index]=b;else bills.unshift(b);
-try{localStorage.setItem("ch_bills",JSON.stringify(bills));}
-catch(e){alert("Storage full. Cannot save bill.");return}
-editing=true;showBills();alert("Bill saved successfully!");
-}
+
 function receipt(b){
-$("rshop").textContent=b.shop;
-$("raddress").textContent=b.address;
-$("rphone").textContent=b.phone;
-$("rbill").textContent=b.id;
-$("rdate").textContent=b.date;
-$("rcustomer").textContent=b.customer;
-$("rcphone").textContent=b.cphone;
-$("ritems").innerHTML="";
-b.items.forEach(i=>{
-let tr=document.createElement("tr");
-let vals=[i.name,i.chicken.toFixed(3),i.box.toFixed(3),
-Math.max(0,i.chicken-i.box).toFixed(3),money(i.rate),
-money(Math.max(0,i.chicken-i.box)*i.rate)];
-vals.forEach(v=>{let td=document.createElement("td");td.textContent=v;tr.appendChild(td)});
-$("ritems").appendChild(tr);
-});
-$("rgross").textContent=kg(b.gross);
-$("rbox").textContent=kg(b.boxes);
-$("rnet").textContent=kg(b.net);
-$("rsubtotal").textContent=money(b.total);
-$("rdiscount").textContent=money(b.discount);
-$("rtotal").textContent=money(b.payable);
-$("rpaid").textContent=money(b.paid);
-$("rbalance").textContent=money(b.balance);
-$("rstatus").textContent=b.balance<=0?"PAID":b.paid>0?"PARTIAL":"UNPAID";
-$("rmode").textContent=b.mode;
-$("rremarks").textContent=b.remarks;
+  $("rshop").textContent = b.shop;
+  $("raddress").textContent = b.address;
+  $("rphone").textContent = b.phone;
+  $("rbill").textContent = b.id;
+  $("rdate").textContent = b.date;
+  $("rcustomer").textContent = b.customer;
+  $("rcphone").textContent = b.cphone;
+  $("ritems").innerHTML = "";
+  b.items.forEach(i => {
+    let tr = document.createElement("tr");
+    let vals = [i.name, i.chicken.toFixed(3), i.box.toFixed(3),
+      Math.max(0, i.chicken - i.box).toFixed(3), money(i.rate),
+      money(Math.max(0, i.chicken - i.box) * i.rate)];
+    vals.forEach(v => { let td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    $("ritems").appendChild(tr);
+  });
+  $("rgross").textContent = kg(b.gross);
+  $("rbox").textContent = kg(b.boxes);
+  $("rnet").textContent = kg(b.net);
+  $("rsubtotal").textContent = money(b.total);
+  $("rdiscount").textContent = money(b.discount);
+  $("rtotal").textContent = money(b.payable);
+  $("rpaid").textContent = money(b.paid);
+  $("rbalance").textContent = money(b.balance);
+  $("rstatus").textContent = b.balance <= 0 ? "PAID" : b.paid > 0 ? "PARTIAL" : "UNPAID";
+  $("rmode").textContent = b.mode;
+  $("rremarks").textContent = b.remarks;
 }
-function printBill(){
-let b=getData();
-if(!b.customer.trim()){alert("Enter customer name");return}
-receipt(b);window.print();
-}
+
+window.printBill = function(){
+  let b = getData();
+  if(!b.customer.trim()){ alert("Enter customer name"); return; }
+  receipt(b); window.print();
+};
+
 function loadBill(id){
-let b=bills.find(x=>x.id===id);if(!b)return;
-$("billno").value=b.id;$("date").value=b.date;
-$("shop").value=b.shop;$("address").value=b.address;$("phone").value=b.phone;
-$("cname").value=b.customer;$("cphone").value=b.cphone;
-$("discount").value=b.discount;$("paid").value=b.paid;
-$("mode").value=b.mode;$("remarks").value=b.remarks;
-$("items").innerHTML="";
-b.items.forEach(i=>addItem(i.name,i.chicken,i.box,i.rate));
-editing=true;window.scrollTo({top:0,behavior:"smooth"});
+  let b = bills.find(x => x.id === id); if(!b) return;
+  $("billno").value = b.id; $("date").value = b.date;
+  $("shop").value = b.shop; $("address").value = b.address; $("phone").value = b.phone;
+  $("cname").value = b.customer; $("cphone").value = b.cphone;
+  $("discount").value = b.discount; $("paid").value = b.paid;
+  $("mode").value = b.mode; $("remarks").value = b.remarks;
+  $("items").innerHTML = "";
+  b.items.forEach(i => addItem(i.name, i.chicken, i.box, i.rate));
+  editing = true; window.scrollTo({ top: 0, behavior: "smooth" });
 }
-function deleteBill(id){
-if(!confirm("Delete this bill?"))return;
-bills=bills.filter(b=>b.id!==id);
-localStorage.setItem("ch_bills",JSON.stringify(bills));showBills();
-}
-function showBills(){
-$("history").innerHTML="";
-let q=$("search").value.toLowerCase();
-bills.filter(b=>b.id.toLowerCase().includes(q)||b.customer.toLowerCase().includes(q)).forEach(b=>{
-let tr=document.createElement("tr");
-[b.id,b.customer,b.date,money(b.payable)].forEach(v=>{
-let td=document.createElement("td");td.textContent=v;tr.appendChild(td);
-});
-let td=document.createElement("td");
-let edit=document.createElement("button");edit.className="blue";edit.textContent="Edit";
-edit.onclick=()=>loadBill(b.id);
-let pr=document.createElement("button");pr.className="green";pr.textContent="Print";
-pr.onclick=()=>{receipt(b);window.print()};
-let del=document.createElement("button");del.className="delete";del.textContent="Delete";
-del.onclick=()=>deleteBill(b.id);
-td.append(edit,pr,del);tr.appendChild(td);$("history").appendChild(tr);
-});
-}
-function newBill(){
-$("billno").value=nextNo();$("date").value=today();
-$("cname").value="";$("cphone").value="";$("customer").value="";
-$("discount").value=0;$("paid").value=0;$("remarks").value="";
-$("mode").value="Cash";$("items").innerHTML="";
-addItem("Chicken",0,0,0);editing=false;
-}
+
+window.showBills = function(){
+  $("history").innerHTML = "";
+  let q = $("search").value.toLowerCase();
+  bills.filter(b => b.id.toLowerCase().includes(q) || b.customer.toLowerCase().includes(q)).forEach(b => {
+    let tr = document.createElement("tr");
+    [b.id, b.customer, b.date, money(b.payable)].forEach(v => {
+      let td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    });
+    let td = document.createElement("td");
+    let edit = document.createElement("button"); edit.className = "blue"; edit.textContent = "Edit";
+    edit.onclick = () => loadBill(b.id);
+    let pr = document.createElement("button"); pr.className = "green"; pr.textContent = "Print";
+    pr.onclick = () => { receipt(b); window.print(); };
+    let del = document.createElement("button"); del.className = "delete"; del.textContent = "Delete";
+    del.onclick = async () => {
+      if(confirm("Delete this bill?")){
+        bills = bills.filter(x => x.id !== b.id);
+        localStorage.setItem("ch_bills", JSON.stringify(bills));
+        await deleteBillCloud(b.id);
+        showBills();
+      }
+    };
+    td.append(edit, pr, del); tr.appendChild(td); $("history").appendChild(tr);
+  });
+};
+
+window.newBill = function(){
+  $("billno").value = nextNo(); $("date").value = today();
+  $("cname").value = ""; $("cphone").value = ""; $("customer").value = "";
+  $("discount").value = 0; $("paid").value = 0; $("remarks").value = "";
+  $("mode").value = "Cash"; $("items").innerHTML = "";
+  addItem("Chicken", 0, 0, 0); editing = false;
+};
+
 newBill();
 updateCustomers();
 showBills();
+initFirebaseData();
 </script>
 </body>
 </html>
